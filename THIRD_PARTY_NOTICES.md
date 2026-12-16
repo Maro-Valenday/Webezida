@@ -50,9 +50,3 @@ ownership of these materials.
 The unverified `Webezida Logo.png` and its associated third-party marks have
 been removed from the current source tree. No third-party authorship is assigned
 to the replacement assets.
-
-## Historical repository content
-
-Earlier Git commits still contain the superseded logo and favicon. This release
-preserves the existing history, and the repository remains private. Review and
-resolve those historical copies before changing repository visibility.
