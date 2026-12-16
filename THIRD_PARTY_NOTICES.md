@@ -38,9 +38,21 @@ ownership of these materials.
 - The included license identifies the .NET Foundation and Contributors as
   copyright holders.
 
-## Webezida brand assets requiring rights review
+## Original Webezida brand assets
 
-`Webezida Logo.png` and `wwwroot/favicon.ico` are treated as Webezida project
-or brand assets. Their copyright and permission status has not been established
-in this checkout. Review and document the applicable rights before redistributing
-these assets; no third-party authorship is assigned here.
+- Locations: `wwwroot/brand/logo.svg`, `wwwroot/favicon.svg`, and
+  `wwwroot/favicon.ico`.
+- These original geometric Webezida marks were created for this project and
+  contain no third-party logos, media names, or sourced graphic elements.
+- The project MIT License applies to these original assets. It does not grant
+  rights to third-party materials listed above or to content acquired at runtime.
+
+The unverified `Webezida Logo.png` and its associated third-party marks have
+been removed from the current source tree. No third-party authorship is assigned
+to the replacement assets.
+
+## Historical repository content
+
+Earlier Git commits still contain the superseded logo and favicon. This release
+preserves the existing history, and the repository remains private. Review and
+resolve those historical copies before changing repository visibility.

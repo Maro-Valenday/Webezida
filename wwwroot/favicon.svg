@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Webezida</title>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#11243A"/>
+  <path d="M10 17h9l7 22 8-16h5l8 16 7-22h9L51 49h-8L36.5 33 30 49h-8z" fill="#36C6D9"/>
+  <path d="m49 8 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FF7A59"/>
+</svg>

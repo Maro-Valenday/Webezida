@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-labelledby="title description">
+  <title id="title">Webezida</title>
+  <desc id="description">Webezida wordmark with an original geometric W mark.</desc>
+  <g transform="translate(0 0)">
+    <rect x="4" y="4" width="112" height="112" rx="25" fill="#11243A"/>
+    <path d="M20 31h15l13 40 14-29h9l14 29 13-40h15L93 91H79L66.5 62 54 91H40z" fill="#36C6D9"/>
+    <path d="m94 15 3.5 8.5L106 27l-8.5 3.5L94 39l-3.5-8.5L82 27l8.5-3.5z" fill="#FF7A59"/>
+  </g>
+  <text x="142" y="80" fill="#11243A" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="700" letter-spacing="-1.5">Webezida</text>
+</svg>

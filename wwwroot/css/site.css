@@ -21,6 +21,26 @@ body {
   margin-bottom: 60px;
 }
 
+.wz-brand-image {
+  display: block;
+  width: 190px;
+  max-width: min(46vw, 190px);
+  height: auto;
+}
+
+.wz-admin-brand .wz-brand-image {
+  background: #fff;
+  border-radius: .3rem;
+  padding: .15rem .35rem;
+}
+
+@media (max-width: 560px) {
+  .wz-brand-image {
+    width: 160px;
+    max-width: min(46vw, 160px);
+  }
+}
+
 .news-filters {
   display: flex;
   flex-wrap: wrap;

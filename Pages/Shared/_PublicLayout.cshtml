@@ -12,6 +12,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32" href="~/favicon.ico" />
     <meta name="description" content="@description" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="Webezida" />
@@ -38,7 +40,7 @@
         .public-nav { border-bottom: 1px solid #d7dce1; padding: 12px 0; }
         .public-nav-inner, .news-page { max-width: 900px; margin: 0 auto; padding: 0 20px; }
         .public-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-        .public-brand { color: #212529; font-weight: 700; text-decoration: none; }
+        .public-brand { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; text-decoration: none; }
         .language-picker { display: flex; align-items: center; gap: 8px; }
         .language-picker select { max-width: 190px; }
         .news-page { padding-top: 28px; padding-bottom: 48px; }
@@ -67,7 +69,9 @@
 <body>
     <header class="public-nav">
         <div class="public-nav-inner">
-            <a class="public-brand" href="/news/@language">Webezida</a>
+            <a class="public-brand" href="/news/@language" aria-label="Webezida">
+                <img class="wz-brand-image" src="~/brand/logo.svg" alt="" />
+            </a>
             <label class="language-picker">
                 <span>@languageLabel</span>
                 <select aria-label="@languageLabel" onchange="window.location.assign(this.value)">
