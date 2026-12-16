@@ -1,0 +1,414 @@
+@page
+@model Webezida.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Новости";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <h3 class="me-auto">📰 Новости <span id="statTotal" class="badge bg-secondary"></span></h3>
+    <button id="btnCollect" class="btn btn-primary btn-sm">🔄 Собрать сейчас</button>
+    <button id="btnDedup" class="btn btn-outline-secondary btn-sm">🧹 Пересчитать дубли</button>
+<button id="btnRecheck" class="btn btn-outline-secondary btn-sm" title="Перезапустить проверку качества по всем сохранённым черновикам — нужно после изменения правил гейта, чтобы старые тексты получили честный вердикт.">✅ Перепроверить качество</button>
+    <span id="collectMsg" class="text-muted" style="font-size:13px"></span>
+</div>
+@if (Model.DeterministicOnly)
+{
+    <div class="alert alert-success py-2" role="status"><b>DeterministicOnly</b> включён: сбор, дедупликация, категоризация и черновики используют только данные источника и правила. LLM, OmniRoute, OpenCode и AI editor отключены.</div>
+}
+
+<div class="wz-card p-3 mb-3" id="dash">
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+        <div><b>Collector</b> <span id="dCollector" class="badge bg-secondary">● …</span></div>
+        <div><b>LLM Gateway</b> <span id="dGateway" class="badge bg-secondary">● …</span></div>
+        <div class="form-check form-switch d-flex align-items-center gap-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="tglLlm" />
+            <label class="form-check-label" for="tglLlm"><b>OmniRoute</b> <span id="dLlm" class="badge bg-secondary">…</span></label>
+            <button class="btn btn-sm btn-outline-secondary py-0" id="btnRestartLlm" title="Перезапустить локальный процесс OmniRoute (не включает выключенный бэкенд)">⟳ Restart OmniRoute</button>
+            <span id="dProc" class="text-muted">процесс: —</span>
+        </div>
+        <div class="form-check form-switch d-flex align-items-center gap-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="tglOc" />
+            <label class="form-check-label" for="tglOc"><b>OpenCode</b> <span id="dOc" class="badge bg-secondary">…</span></label>
+        </div>
+        <div class="ms-auto text-muted" style="font-size:12px">Последний сбор: <span id="dLast">—</span></div>
+    </div>
+    <div class="d-flex flex-wrap gap-3 mt-2" style="font-size:12px">
+        <div><b>Промпт-бюджет:</b> <span id="dBudget" class="text-muted">…</span></div>
+        <div><b>Последний вход:</b> <span id="dInput" class="text-muted">—</span></div>
+        <div><b>Модель:</b> <span id="dModel" class="text-muted">—</span></div>
+        <div><b>Ошибка:</b> <span id="dLlmErr" class="text-danger">—</span></div>
+    </div>
+    <div id="dCounts" class="d-flex flex-wrap gap-2 mt-2"></div>
+    <div id="dFails" class="d-flex flex-wrap gap-1 mt-2" style="font-size:12px"></div>
+    <div id="dFailsDetail"></div>
+    <div id="dErr" class="text-danger" style="font-size:12px"></div>
+</div>
+
+<div class="wz-card p-3 mb-3" id="telegramCard">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <b>Telegram</b>
+        <span id="tgMode" class="badge bg-secondary">—</span>
+        <span id="tgReady" class="badge bg-secondary">—</span>
+        <button id="tgRefresh" type="button" class="btn btn-sm btn-outline-secondary ms-auto">Обновить</button>
+        <button id="tgProbe" type="button" class="btn btn-sm btn-outline-primary">Проверить Bot API</button>
+    </div>
+    <div id="tgSummary" class="text-muted mt-2" style="font-size:12px">Статус очереди загружается…</div>
+    <div id="tgCounts" class="d-flex flex-wrap gap-2 mt-2" style="font-size:12px"></div>
+    <div id="tgError" class="text-danger mt-1" style="font-size:12px"></div>
+</div>
+
+<div id="statsRow" class="mb-2 d-flex flex-wrap gap-2"></div>
+
+<div class="wz-card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-3"><input id="fQ" class="form-control form-control-sm" placeholder="🔍 Поиск по заголовку / URL" /></div>
+        <div class="col-md-2">
+            <select id="fStatus" class="form-select form-select-sm">
+                <option value="">Статус: все</option>
+                <option>New</option><option>Processing</option><option>Generated</option>
+                <option>Review</option><option>Approved</option><option>Rejected</option><option>PublishedManual</option><option>Failed</option><option>Deferred</option>
+                <option>TranslationFailed</option><option>QualityFailed</option><option>Draft</option><option>Published</option><option>Duplicate</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="fContentType" class="form-select form-select-sm">
+                <option value="">Тип: все</option>
+                <option value="news">News</option><option value="post">Post</option><option value="developerdiary">DeveloperDiary</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="fCat" class="form-select form-select-sm">
+                <option value="">Категория: все</option>
+                <option value="games">Games</option><option value="hardware">Hardware</option>
+                <option value="software">Software</option><option value="ai">AI</option>
+                <option value="tech">Tech</option><option value="other">Other</option>
+            </select>
+        </div>
+        <div class="col-md-2"><select id="fSource" class="form-select form-select-sm"><option value="">Источник: все</option></select></div>
+        <div class="col-md-1">
+            <select id="fSort" class="form-select form-select-sm">
+                <option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="published">По дате публикации</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <select id="fDup" class="form-select form-select-sm">
+                <option value="">Дубли: все</option><option value="false">Без дублей</option><option value="true">Только дубли</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select id="fQuality" class="form-select form-select-sm" title="Проверка качества поста (TASK.md раздел 17). Один FAIL — материал не попадает в обычную ленту готовых новостей.">
+                <option value="">Качество: все</option>
+                <option value="1">Только прошедшие</option>
+                <option value="0">Только с ошибками</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <div id="feedNote" class="text-muted" style="font-size:11px">Лента: только готовые материалы</div>
+            <div class="form-check" title="По умолчанию в ленте только готовые материалы (Generated/Review/Approved/PublishedManual). Включите, чтобы увидеть New, Failed, TranslationFailed и прочие незавершённые.">
+                <input class="form-check-input" type="checkbox" id="fAll" />
+                <label class="form-check-label" style="font-size:12px" for="fAll">Все статусы</label>
+            </div>
+        </div>
+        <div class="col-md-1"><button id="btnFilter" class="btn btn-sm btn-dark w-100">Найти</button></div>
+    </div>
+</div>
+
+<div class="wz-card p-0">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light"><tr>
+                <th style="width:38%">Заголовок</th><th>Источник</th><th>Кат.</th><th>Статус</th>
+                <th>Получена</th><th>AI</th><th></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center p-2">
+        <span id="pageInfo" class="text-muted" style="font-size:13px"></span>
+        <div class="btn-group btn-group-sm">
+            <button id="pgPrev" class="btn btn-outline-secondary">←</button>
+            <button id="pgNext" class="btn btn-outline-secondary">→</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let page = 1, sources = [];
+const deterministicOnly = @Model.DeterministicOnly.ToString().ToLowerInvariant();
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadStats() {
+  const r = await fetch('/api/admin/stats'); const j = await r.json();
+  document.getElementById('statTotal').textContent = j.total;
+  const row = document.getElementById('statsRow');
+  row.innerHTML = (j.byStatus || []).map(x => `<span class="badge status-${esc(x.status)}">${esc(x.status)}: ${x.count}</span>`).join(' ')
+    + '<span class="text-muted ms-2" style="font-size:12px">дублей: ' + j.duplicates + ' • LLM: ' + esc(j.llm.model) + (j.llm.configured ? '' : ' (fallback, без ключа)') + '</span>';
+}
+async function load() {
+  const p = new URLSearchParams({
+    q: document.getElementById('fQ').value, status: document.getElementById('fStatus').value,
+    category: document.getElementById('fCat').value, source: document.getElementById('fSource').value,
+    sort: document.getElementById('fSort').value, page, pageSize: 30
+  });
+  const dup = document.getElementById('fDup').value;
+  if (dup !== '') p.set('dup', dup);
+  const ct = document.getElementById('fContentType').value;
+  if (ct !== '') p.set('contentType', ct);
+  const qual = document.getElementById('fQuality').value;
+  if (qual !== '') p.set('quality', qual);
+  // feed visibility: ready-only unless the operator explicitly asks for every status
+  if (document.getElementById('fAll').checked) p.set('all', '1');
+  const r = await fetch('/api/admin/news?' + p.toString());
+  if (r.status === 401) { location.href = '/Admin/Login'; return; }
+  const j = await r.json();
+  const feedNote = document.getElementById('feedNote');
+  if (feedNote) feedNote.textContent = j.readyOnly
+    ? 'Лента: только готовые материалы (' + (j.readyStatuses || []).join(', ') + ')'
+    : 'Лента: все статусы (включая незавершённые)';
+  if (sources.length === 0 && j.sources) {
+    sources = j.sources;
+    const sel = document.getElementById('fSource');
+    j.sources.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+  }
+  const tb = document.getElementById('rows');
+  tb.innerHTML = j.items.map(n => `<tr class="item-row" data-id="${n.id}">
+    <td><div class="fw-semibold">${esc(n.generatedTitle || n.title)}</div>
+      <div class="text-muted" style="font-size:12px">${n.isDuplicate ? '🔗 дубль → #' + n.duplicateOfId + ' (' + n.duplicateScore + ')' : ''} ${n.generationError ? '⚠️ ' + esc(n.generationError) : ''} ${n.extractionError ? '⛏️ extract: ' + esc(n.extractionError) : ''}</div></td>
+    <td style="font-size:13px">${esc(n.sourceName)}${n.clusterCount > 1 ? ' <span class="badge bg-info">×' + n.clusterCount + '</span>' : ''}</td>
+    <td><span class="cat">${esc(n.category)}</span><div class="text-muted" style="font-size:11px">rule ${esc(n.categoryConfidence ?? 0)}: ${esc(n.categoryReason || '—')}</div></td>
+    <td><span class="badge status-${esc(n.status)}">${esc(n.status)}</span>
+      ${n.hasDraft ? (n.qualityStatus === 'pass' ? ' <span class="badge text-bg-success" title="Все проверки качества пройдены">качество ' + (n.qualityScore ?? 0) + '%</span>'
+        : ' <span class="badge text-bg-danger" title="Материал не попадает в обычную ленту, пока проверка не пройдена">качество ' + (n.qualityScore ?? 0) + '%</span>') : ''}</td>
+    <td style="font-size:12px">${esc((n.fetchedAt || '').substring(0, 16).replace('T', ' '))}</td>
+    <td style="font-size:12px">${n.hasDraft ? '✅' : '—'}${n.confidence ? ' ' + esc(n.confidence) : ''}</td>
+    <td><a class="btn btn-sm btn-outline-primary" href="/Admin/Item/${n.id}">Открыть</a></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted p-4">Нет новостей. Нажмите «Собрать сейчас».</td></tr>';
+  tb.querySelectorAll('tr.item-row').forEach(tr => tr.addEventListener('click', e => {
+    if (e.target.tagName !== 'A') location.href = '/Admin/Item/' + tr.dataset.id;
+  }));
+  const pages = Math.max(1, Math.ceil(j.total / j.pageSize));
+  document.getElementById('pageInfo').textContent = `Стр. ${j.page} из ${pages} • всего ${j.total}`;
+  loadStats();
+}
+document.getElementById('btnFilter').onclick = () => { page = 1; load(); };
+document.getElementById('fQ').addEventListener('keydown', e => { if (e.key === 'Enter') { page = 1; load(); } });
+document.getElementById('pgPrev').onclick = () => { if (page > 1) { page--; load(); } };
+document.getElementById('pgNext').onclick = () => { page++; load(); };
+document.getElementById('btnDedup').onclick = async (e) => {
+  const b = e.target; b.disabled = true;
+  document.getElementById('collectMsg').textContent = 'Пересчёт дублей…';
+  try {
+    const r = await fetch('/api/admin/duplicates/recompute', { method: 'POST' });
+    const j = await r.json();
+    document.getElementById('collectMsg').textContent = `Связано дублей: ${j.linked}`;
+  } catch { document.getElementById('collectMsg').textContent = 'Ошибка пересчёта'; }
+  b.disabled = false; page = 1; load();
+};
+document.getElementById('btnRecheck').onclick = async (e) => {
+  const b = e.target; b.disabled = true;
+  document.getElementById('collectMsg').textContent = 'Перепроверка качества…';
+  try {
+    const r = await fetch('/api/admin/maintenance/recheck-quality', { method: 'POST' });
+    const j = await r.json();
+    document.getElementById('collectMsg').textContent =
+      `Перепроверено: ${j.rechecked}, прошли ${j.passed}, не прошли ${j.failed}, без языкового гейта ${j.unverified}`;
+  } catch { document.getElementById('collectMsg').textContent = 'Ошибка перепроверки'; }
+  b.disabled = false; page = 1; load();
+};
+document.getElementById('btnCollect').onclick = async (e) => {
+  const b = e.target; b.disabled = true;
+  document.getElementById('collectMsg').textContent = 'Сбор… (RSS → извлечение → генерация)';
+  try {
+    const r = await fetch('/api/admin/collect', { method: 'POST' });
+    const j = await r.json();
+    document.getElementById('collectMsg').textContent =
+      `Готово: получено ${j.fetched}, новых ${j.inserted}, дублей ${j.duplicates}, ошибок ${j.errors}`;
+  } catch { document.getElementById('collectMsg').textContent = 'Ошибка сбора'; }
+  b.disabled = false; page = 1; load();
+};
+async function loadBackends() {
+  // spec section 10/26: Enabled (admin switch) and Connected (live probe) are shown separately
+  try {
+    const r = await fetch('/api/admin/backends');
+    if (r.status === 401) { location.href = '/Admin/Login'; return; }
+    const j = await r.json();
+    const llm = j.llm || {}, oc = j.opencode || {};
+    if (deterministicOnly) {
+      document.getElementById('tglLlm').disabled = true;
+      document.getElementById('tglOc').disabled = true;
+      document.getElementById('btnRestartLlm').disabled = true;
+    }
+    const t1 = document.getElementById('tglLlm'); if (document.activeElement !== t1) t1.checked = !!llm.enabled;
+    const t2 = document.getElementById('tglOc'); if (document.activeElement !== t2) t2.checked = !!oc.enabled;
+    document.getElementById('dLlm').className = 'badge ' + (llm.enabled ? 'bg-primary' : 'bg-secondary');
+    document.getElementById('dLlm').textContent = (llm.enabled ? 'Enabled' : 'Disabled') + ' / ' + (llm.connected ? '● Connected' : '● Disconnected');
+    document.getElementById('dOc').className = 'badge ' + (oc.enabled ? 'bg-primary' : 'bg-secondary');
+    document.getElementById('dOc').textContent = (oc.enabled ? 'Enabled' : 'Disabled') + ' / ' + (oc.connected ? '● Connected' : '● Disconnected');
+    document.getElementById('dGateway').className = 'badge ' + (llm.connected ? 'bg-success' : 'bg-danger');
+    document.getElementById('dGateway').textContent = (llm.connected ? '● Connected' : '● Disconnected');
+    document.getElementById('dErr').textContent = llm.enabled && !llm.connected ? ('OmniRoute: ' + (llm.error || 'нет связи'))
+      : (oc.enabled && !oc.connected ? ('OpenCode: ' + (oc.error || 'нет связи')) : '');
+    // process state is shown separately from the Enabled switch and from the connection
+    document.getElementById('dProc').textContent = 'процесс: ' + (llm.process || (llm.portOpen ? 'running (порт отвечает)' : '—'));
+    // spec section 10: budget, last input size, model and last error are always visible
+    const b = j.promptBudget || llm.promptBudget || null;
+    const budgetChars = (b && b.budgetChars) || llm.promptBudgetChars || 0;
+    const hardMax = (b && b.hardMaxChars) || 0;
+    document.getElementById('dBudget').textContent = budgetChars
+      ? (budgetChars + ' симв. (жёсткий максимум ' + hardMax + ')') : '—';
+    const last = (b && (b.lastInputChars !== undefined && b.lastInputChars !== null)) ? b.lastInputChars
+      : (llm.lastInputChars !== undefined && llm.lastInputChars !== null ? llm.lastInputChars : null);
+    const el = document.getElementById('dInput');
+    if (last === null || last === undefined) { el.textContent = '—'; el.className = 'text-muted'; }
+    else {
+      const over = hardMax > 0 && last >= hardMax;
+      el.textContent = last + ' симв.' + (over ? ' — ПРЕВЫШЕН БЮДЖЕТ' : '') + (b && b.lastOperation ? ' (' + b.lastOperation + ')' : '');
+      el.className = over ? 'text-danger fw-bold' : 'text-muted';
+    }
+    document.getElementById('dModel').textContent = llm.model || (b && b.lastModel) || '—';
+    document.getElementById('dLlmErr').textContent = llm.lastError || '';
+  } catch (e) { document.getElementById('dGateway').className = 'badge bg-danger'; document.getElementById('dGateway').textContent = '● Disconnected'; }
+}
+async function setToggle(kind, on) {
+  const t = kind === 'llm' ? document.getElementById('tglLlm') : document.getElementById('tglOc');
+  t.disabled = true;
+  try {
+    await fetch('/api/admin/' + kind + '/enabled', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: on }) });
+  } catch (e) {}
+  t.disabled = false; await loadBackends();
+}
+document.getElementById('tglLlm').onchange = e => setToggle('llm', e.target.checked);
+document.getElementById('tglOc').onchange = e => setToggle('opencode', e.target.checked);
+document.getElementById('btnRestartLlm').onclick = async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  document.getElementById('dProc').textContent = 'процесс: перезапуск…';
+  try {
+    // The button never switches the backend on: a disabled OmniRoute stays disabled.
+    const r = await fetch('/api/admin/llm/restart', { method: 'POST' });
+    const j = await r.json();
+    document.getElementById('dProc').textContent = 'процесс: ' + (j.process || '—');
+    document.getElementById('dErr').textContent = j.ok ? '' : ('OmniRoute: ' + (j.error || 'не запустился'));
+  } catch (err) {
+    document.getElementById('dProc').textContent = 'процесс: ошибка запроса';
+  }
+  b.disabled = false;
+  loadBackends();
+};
+async function loadCounts() {
+  try {
+    const r = await fetch('/api/admin/updates?since=' + encodeURIComponent(new Date(Date.now() - 3600000).toISOString()));
+    if (!r.ok) return;
+    const j = await r.json();
+    const bs = {}; (j.byStatus || []).forEach(x => bs[x.status] = x.count);
+    const c = s => bs[s] || 0;
+    document.getElementById('dCollector').className = 'badge ' + (j.lastCollection ? 'bg-success' : 'bg-secondary');
+    document.getElementById('dCollector').textContent = j.lastCollection ? '● Running' : '● Idle';
+    document.getElementById('dCounts').innerHTML =
+      `<span class="badge status-Processing">Processing: ${c('Processing')}</span>`
+      + `<span class="badge status-New">New: ${c('New')}</span>`
+      + `<span class="badge status-Generated">Generated: ${c('Generated')}</span>`
+      + `<span class="badge status-Review">Review: ${c('Review')}</span>`
+      + `<span class="badge bg-danger">Failures: ${j.failures || 0}</span>`
+      + `<span class="badge bg-info">Источников обновлено: ${j.newSourceCount || 0}</span>`;
+    document.getElementById('dLast').textContent = (j.lastCollection || '—').substring(0, 16).replace('T', ' ');
+    // failures split by root cause (TASK.md item 3) — click a badge to see real examples
+    const fg = j.failureGroups || [];
+    const box = document.getElementById('dFails');
+    if (fg.length) {
+      const sig = fg.map(g => g.group + ':' + g.count).join('|');
+      if (box.dataset.sig !== sig) {
+        box.dataset.sig = sig;
+        box.innerHTML = '<span class="text-muted align-self-center">Ошибки по причинам:</span>' + fg.map(g => {
+          const tone = { provider: 'bg-warning text-dark', timeout: 'bg-warning text-dark',
+                         promptTooLong: 'bg-info text-dark', extraction: 'bg-secondary',
+                         validation: 'bg-primary', other: 'bg-secondary' }[g.group] || 'bg-secondary';
+          return `<button type="button" class="badge ${tone} border-0" data-fg="${g.group}">${g.label}: ${g.count}</button>`;
+        }).join('');
+      }
+    } else { box.innerHTML = ''; box.dataset.sig = ''; }
+  } catch (e) {}
+}
+function telegramCounts(payload) {
+  const raw = payload?.counts || payload?.byStatus || payload?.statuses || payload?.queue?.counts || payload?.queue?.byStatus || [];
+  if (Array.isArray(raw)) return raw.reduce((a, x) => { const k = x.status || x.key || x.name; if (k) a[k] = x.count ?? x.value ?? 0; return a; }, {});
+  return raw && typeof raw === 'object' ? raw : {};
+}
+async function loadTelegram() {
+  const mode = document.getElementById('tgMode'), ready = document.getElementById('tgReady');
+  try {
+    const [sr, qr] = await Promise.all([fetch('/api/admin/telegram/status'), fetch('/api/admin/telegram/queue')]);
+    if (sr.status === 401 || qr.status === 401) { location.href = '/Admin/Login'; return; }
+    const s = await sr.json(), q = await qr.json();
+    const state = s.status || s;
+    const enabled = !!state.enabled, configured = !!state.configured, automaticReady = !!state.automaticReady;
+    const label = state.mode || (enabled ? 'enabled' : 'disabled');
+    mode.className = 'badge ' + (enabled ? 'bg-primary' : 'bg-secondary');
+    mode.textContent = 'mode: ' + label;
+    ready.className = 'badge ' + (automaticReady ? 'bg-success' : (configured ? 'bg-info text-dark' : 'bg-warning text-dark'));
+    ready.textContent = automaticReady ? 'automatic ready' : (configured ? 'configured' : 'not configured');
+    const c = telegramCounts(q);
+    document.getElementById('tgSummary').textContent = `enabled: ${enabled ? 'yes' : 'no'} • configured: ${configured ? 'yes' : 'no'} • automatic: ${automaticReady ? 'ready' : 'off'}`;
+    document.getElementById('tgCounts').innerHTML = Object.keys(c).length
+      ? Object.entries(c).map(([k, v]) => `<span class="badge bg-light text-dark border">${esc(k)}: ${esc(v)}</span>`).join('')
+      : '<span class="text-muted">Очередь пуста</span>';
+    document.getElementById('tgError').textContent = state.error || q.error || '';
+  } catch (e) {
+    mode.className = 'badge bg-danger'; mode.textContent = 'unavailable'; ready.className = 'badge bg-secondary'; ready.textContent = '—';
+    document.getElementById('tgError').textContent = 'Не удалось загрузить статус Telegram';
+  }
+}
+document.getElementById('tgRefresh').onclick = () => loadTelegram();
+document.getElementById('tgProbe').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true; document.getElementById('tgError').textContent = 'Проверка…';
+  try {
+    const r = await fetch('/api/admin/telegram/probe', { method: 'POST' });
+    const j = await r.json();
+    document.getElementById('tgError').textContent = j.error || (j.connected === false ? 'Bot API недоступен' : 'Проверка завершена');
+  } catch { document.getElementById('tgError').textContent = 'Ошибка проверки Telegram'; }
+  b.disabled = false; loadTelegram();
+};
+async function showFailureGroup(group) {
+  const d = document.getElementById('dFailsDetail');
+  d.innerHTML = '<div class="text-muted">Загрузка…</div>';
+  try {
+    const r = await fetch('/api/admin/failures?group=' + encodeURIComponent(group) + '&examples=8');
+    if (r.status === 401) { location.href = '/Admin/Login'; return; }
+    const j = await r.json();
+    const g = (j.groups || [])[0];
+    if (!g) { d.innerHTML = '<div class="text-muted">Нет данных</div>'; return; }
+    d.innerHTML = '<div class="wz-card p-2 mt-2"><b>' + g.label + ' — ' + g.count + ' шт.</b>'
+      + '<table class="table table-sm mb-0 mt-1" style="font-size:12px"><tbody>'
+      + (g.items || []).map(i =>
+          '<tr><td><a href="/Admin/Item/' + i.id + '" target="_blank">#' + i.id + '</a></td>'
+          + '<td style="max-width:320px">' + escapeHtml(i.title) + '</td>'
+          + '<td><span class="badge status-' + i.status + '">' + i.status + '</span></td>'
+          + '<td style="max-width:520px"><span class="text-muted">' + i.field + ':</span> ' + escapeHtml(i.error) + '</td></tr>').join('')
+      + '</tbody></table></div>';
+  } catch (e) { d.innerHTML = '<div class="text-danger">Ошибка загрузки</div>'; }
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+document.getElementById('dFails').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-fg]');
+  if (!b) return;
+  const d = document.getElementById('dFailsDetail');
+  if (d.dataset.group === b.dataset.fg) { d.innerHTML = ''; d.dataset.group = ''; return; }
+  d.dataset.group = b.dataset.fg;
+  showFailureGroup(b.dataset.fg);
+});
+loadBackends(); loadCounts(); loadTelegram();
+let lastSeen = new Date().toISOString();
+async function tick(){ try{
+  const r = await fetch('/api/admin/updates?since=' + encodeURIComponent(lastSeen));
+  if (!r.ok) return;
+  const j = await r.json(); lastSeen = new Date().toISOString();
+  loadCounts();
+  if ((j.changed || []).length > 0) load(); // load() также обновляет stats
+} catch(e){} loadBackends(); loadTelegram(); }
+setInterval(tick, 8000);
+load();
+</script>
+}

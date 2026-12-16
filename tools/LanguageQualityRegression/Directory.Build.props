@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep this standalone regression tool isolated from the web project's bin/obj output,
+         while remaining portable for every checkout. -->
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)\.tmp\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildProjectDirectory)\.tmp\bin\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

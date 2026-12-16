@@ -1,0 +1,84 @@
+@page
+@model Webezida.Pages.Admin.SourcesModel
+@{
+    ViewData["Title"] = "Источники";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+<h3>📡 Источники</h3>
+<p class="text-muted">RSS-источники из конфигурации. Ошибка одного источника не останавливает остальные.</p>
+<div class="wz-card p-3 mb-3">
+    <h6>➕ Новый источник</h6>
+    <div class="row g-2">
+        <div class="col-md-3"><input id="fName" class="form-control form-control-sm" placeholder="Name *" /></div>
+        <div class="col-md-5"><input id="fFeed" class="form-control form-control-sm" placeholder="Feed URL *" /></div>
+        <div class="col-md-4"><input id="fSite" class="form-control form-control-sm" placeholder="Site URL" /></div>
+        <div class="col-md-2"><select id="fType" class="form-select form-select-sm"><option value="rss">rss</option><option value="html">html</option></select></div>
+        <div class="col-md-2"><select id="fCat" class="form-select form-select-sm"><option value="games">games</option><option value="hardware">hardware</option><option value="software">software</option><option value="ai">ai</option><option value="tech">tech</option><option value="other">other</option></select></div>
+        <div class="col-md-2"><select id="fLang" class="form-select form-select-sm"><option value="en">en</option><option value="ru">ru</option></select></div>
+        <div class="col-md-2"><input id="fPrio" type="number" class="form-control form-control-sm" value="10" title="Priority" /></div>
+        <div class="col-md-2"><input id="fInt" type="number" class="form-control form-control-sm" value="60" title="IntervalMinutes" /></div>
+        <div class="col-md-2"><button id="btnAdd" class="btn btn-sm btn-primary w-100">Добавить</button></div>
+    </div>
+    <div id="formMsg" class="text-muted mt-1" style="font-size:12px"></div>
+</div>
+<div class="wz-card p-0">
+    <table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>Имя</th><th>Feed</th><th>Кат.</th><th>Яз.</th><th>Статус</th><th>Новостей</th><th></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="7" class="text-center p-3">Загрузка…</td></tr></tbody>
+    </table>
+</div>
+@section Scripts {
+<script>
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load() {
+  const r = await fetch('/api/admin/sources');
+  if (r.status === 401) { location.href = '/Admin/Login'; return; }
+  const j = await r.json();
+  document.getElementById('rows').innerHTML = j.sources.map(s => `<tr>
+    <td><b>${esc(s.name)}</b><br/><span class="text-muted" style="font-size:12px">${esc(s.siteUrl)}</span></td>
+    <td style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis">${esc(s.feedUrl)}</td>
+    <td>${esc(s.categoryHint)}</td><td>${esc(s.language)}</td>
+    <td><span class="badge ${s.lastStatus === 'ok' ? 'bg-success' : s.lastStatus === 'never' ? 'bg-secondary' : 'bg-warning text-dark'}">${esc(s.lastStatus)}</span>
+      ${s.lastError ? `<div class="text-danger" style="font-size:11px;max-width:260px">${esc(s.lastError)}</div>` : ''}
+      <div class="text-muted" style="font-size:11px">${s.lastFetchedAt ? esc(s.lastFetchedAt.substring(0, 16).replace('T', ' ')) : 'never'}</div></td>
+    <td>${s.lastItemCount}</td>
+    <td class="text-nowrap">
+      <button class="btn btn-sm btn-outline-primary" data-collect="${s.id}">Собрать</button>
+      <button class="btn btn-sm ${s.enabled ? 'btn-outline-secondary' : 'btn-success'}" data-toggle="${s.id}">${s.enabled ? 'Выкл' : 'Вкл'}</button>
+      <button class="btn btn-sm btn-outline-danger" data-del="${s.id}">Удалить</button>
+    </td></tr>`).join('');
+  document.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
+    await fetch('/api/admin/sources/' + b.dataset.toggle + '/toggle', { method: 'POST' }); load();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('Удалить источник #' + b.dataset.del + '?')) return;
+    await fetch('/api/admin/sources/' + b.dataset.del, { method: 'DELETE' }); load();
+  });
+  document.querySelectorAll('[data-collect]').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = '…';
+    await fetch('/api/admin/collect/' + b.dataset.collect, { method: 'POST' });
+    b.disabled = false; b.textContent = 'Собрать'; load();
+  });
+}
+document.getElementById('btnAdd').onclick = async () => {
+  const msg = document.getElementById('formMsg');
+  const body = {
+    name: document.getElementById('fName').value.trim(),
+    feedUrl: document.getElementById('fFeed').value.trim(),
+    siteUrl: document.getElementById('fSite').value.trim(),
+    type: document.getElementById('fType').value,
+    categoryHint: document.getElementById('fCat').value,
+    language: document.getElementById('fLang').value,
+    enabled: true,
+    priority: parseInt(document.getElementById('fPrio').value) || 10,
+    intervalMinutes: parseInt(document.getElementById('fInt').value) || 60
+  };
+  const r = await fetch('/api/admin/sources', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = {};
+  try { j = await r.json(); } catch (e) { /* ignore */ }
+  msg.textContent = j.ok ? 'Добавлен #' + j.id : ('Ошибка: ' + (j.error || r.status));
+  if (j.ok) { document.getElementById('fName').value = ''; document.getElementById('fFeed').value = ''; load(); }
+};
+load();
+</script>
+}

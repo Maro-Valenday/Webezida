@@ -1,0 +1,83 @@
+@page "/news/{language}"
+@model Webezida.Pages.News.IndexModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Language"] = Model.ActiveLanguage;
+    ViewData["LanguageLabel"] = Model.Text.Language;
+}
+
+<main class="news-page" data-language="@Model.ActiveLanguage">
+    <header class="news-heading">
+        <p class="language-name">@Model.SupportedLanguages.First(item => item.Code == Model.ActiveLanguage).DisplayName</p>
+        <h1>@Model.Text.News</h1>
+        <form method="get" class="news-filters" role="search">
+            <label>
+                <span class="visually-hidden">Search</span>
+                <input type="search" name="q" value="@Model.Search" maxlength="120" placeholder="Search news" />
+            </label>
+            <label>
+                <span class="visually-hidden">Category</span>
+                <select name="category">
+                    <option value="">All categories</option>
+                    @foreach (var category in Model.Items.Select(item => item.Category).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x))
+                    {
+                        <option value="@category" selected="@(Model.Category == category ? "selected" : null)">@category</option>
+                    }
+                </select>
+            </label>
+            <button type="submit">Filter</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.Category))
+            {
+                <a href="/news/@Model.ActiveLanguage">Clear</a>
+            }
+        </form>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <p class="empty-feed" role="status">@Model.Text.EmptyFeed</p>
+    }
+    else
+    {
+        <ol class="news-list">
+        @foreach (var item in Model.Items)
+        {
+            <li>
+                <article class="news-item" data-news-id="@item.Id">
+                    @if (item.ImagePath is not null)
+                    {
+                        <a href="/news/@Model.ActiveLanguage/@item.Id" class="news-image-link" aria-label="@item.Title">
+                            <img class="news-image" src="@item.ImagePath" alt="" loading="lazy" decoding="async" />
+                        </a>
+                    }
+                    <h2><a href="/news/@Model.ActiveLanguage/@item.Id">@item.Title</a></h2>
+                    <p class="news-meta"><span class="category-chip">@item.Category</span></p>
+                    @if (item.PublishedAt is { } publishedAt)
+                    {
+                        <time datetime="@publishedAt.ToString("O")">@publishedAt.ToString("yyyy-MM-dd")</time>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Lead))
+                    {
+                        <p>@item.Lead</p>
+                    }
+                    <p class="source-credit">
+                        @Model.Text.OriginalSource: @item.SourceName
+                        @if (!string.IsNullOrWhiteSpace(item.OriginalUrl))
+                        {
+                            @if (item.SafeOriginalUrl is not null)
+                            {
+                                <a href="@item.SafeOriginalUrl" target="_blank" rel="noopener noreferrer">@item.OriginalUrl</a>
+                            }
+                            else
+                            {
+                                <span>@item.OriginalUrl</span>
+                            }
+                        }
+                    </p>
+                    <a class="read-more" href="/news/@Model.ActiveLanguage/@item.Id">@Model.Text.ReadMore</a>
+                </article>
+            </li>
+        }
+        </ol>
+    }
+</main>

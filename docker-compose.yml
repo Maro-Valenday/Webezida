@@ -1,0 +1,146 @@
+# Webezida - production deployment.
+#
+#   cp .env.example .env      # then edit it, at minimum the values marked REQUIRED
+#   docker compose up -d
+#
+# Every value below is read from the environment and maps onto the standard .NET configuration
+# key by replacing '__' with ':', e.g. LlmGateway__BaseUrl -> LlmGateway:BaseUrl.
+#
+# ---------------------------------------------------------------------------------------
+# TLS
+# ---------------------------------------------------------------------------------------
+# Webezida speaks PLAIN HTTP and there is no TLS terminator inside the container. That is
+# deliberate: UseHttpsRedirection is not in the pipeline, because bouncing requests to https://
+# inside a container whose vhost does not answer on 443 produces a redirect loop.
+#
+# Terminate TLS in a reverse proxy in front of this service:
+#
+#   server {
+#       listen 443 ssl http2;
+#       server_name news.example.com;
+#       ssl_certificate     /etc/letsencrypt/live/news.example.com/fullchain.pem;
+#       ssl_certificate_key /etc/letsencrypt/live/news.example.com/privkey.pem;
+#       location / {
+#           proxy_pass         http://127.0.0.1:8080;
+#           proxy_set_header   Host              $host;
+#           proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+#           proxy_set_header   X-Forwarded-Proto $scheme;
+#           proxy_set_header   X-Forwarded-Host  $host;
+#       }
+#   }
+#
+# Then set ALLOWED_HOSTS and PROXY_KNOWN_PROXIES below so the app both accepts the right Host
+# header and trusts the scheme that proxy reports.
+
+name: webezida
+
+services:
+  webezida:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: webezida:latest
+    container_name: webezida
+    restart: unless-stopped
+
+    # Published on loopback by default: reach it through the reverse proxy above, not directly.
+    # Override with WEBEZIDA_BIND=0.0.0.0:8080 only if the firewall is doing the work.
+    ports:
+      - "${WEBEZIDA_BIND:-127.0.0.1}:${WEBEZIDA_PORT:-8080}:${APP_PORT:-8080}"
+
+    environment:
+      # ---- hosting ---------------------------------------------------------------------
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://+:${APP_PORT:-8080}"
+      # Declared host names, semicolon separated. Unset or '*' makes the app accept any Host
+      # header and log a warning at start. No host name is hardcoded here on purpose.
+      AllowedHosts: "${ALLOWED_HOSTS:-}"
+
+      # ---- admin credential ------------------------------------------------------------
+      # REQUIRED. There is no default and no shipped password: outside Development the process
+      # REFUSES TO START when either is missing, with a banner naming the missing key. Compose
+      # also refuses to render this file without them (see the ':?' guards).
+      Admin__Login: "${ADMIN_LOGIN:?ADMIN_LOGIN is required - see .env.example}"
+      Admin__Password: "${ADMIN_PASSWORD:?ADMIN_PASSWORD is required - see .env.example}"
+
+      # ---- remote LLM gateway ----------------------------------------------------------
+      # REQUIRED for generation. The engine is a CLIENT of this gateway: no local model weights,
+      # no GPU, no inference in this image. Host is never hardcoded - it comes from the .env file.
+      # An OpenAI-compatible gateway is enough, not necessarily an omniroute one.
+      LlmGateway__BaseUrl: "${LLM_GATEWAY_BASE_URL:-http://127.0.0.1:20128/v1}"
+      LlmGateway__ApiKey: "${LLM_GATEWAY_API_KEY:-}"
+      # Flat-name alternative understood by the app if your secret store cannot set a '__' name.
+      LLM_GATEWAY_API_KEY: "${LLM_GATEWAY_API_KEY_FLAT:-}"
+      LlmGateway__Enabled: "${LLM_GATEWAY_ENABLED:-true}"
+      LlmGateway__Model: "${LLM_GATEWAY_MODEL:-auto}"
+      LlmGateway__FallbackModels: "${LLM_GATEWAY_FALLBACK_MODELS:-}"
+      LlmGateway__TimeoutSeconds: "${LLM_GATEWAY_TIMEOUT_SECONDS:-90}"
+      LlmGateway__MaxTokens: "${LLM_GATEWAY_MAX_TOKENS:-900}"
+      LlmGateway__Temperature: "${LLM_GATEWAY_TEMPERATURE:-0.3}"
+      LlmGateway__MaxAttempts: "${LLM_GATEWAY_MAX_ATTEMPTS:-3}"
+      # The gateway is somebody else's process. Never let the app try to supervise one, and never
+      # insist the target be loopback: on a VPS the gateway is remote.
+      LlmGateway__AutoStart: "false"
+      LlmGateway__RequireLoopbackBaseUrl: "false"
+
+      # ---- legacy direct LLM path ------------------------------------------------------
+      # Leave empty unless LLM_GATEWAY_ENABLED is false and the engine must talk to an
+      # OpenAI-compatible API itself.
+      Llm__BaseUrl: "${LLM_BASE_URL:-https://api.openai.com/v1}"
+      Llm__Model: "${LLM_MODEL:-gpt-4o-mini}"
+      Llm__ApiKey: "${LLM_API_KEY:-}"
+
+      # ---- optional OpenRouter fallback -------------------------------------------------
+      OpenRouter__Enabled: "${OPENROUTER_ENABLED:-false}"
+      OpenRouter__ApiKey: "${OPENROUTER_API_KEY:-}"
+      OpenRouter__Model: "${OPENROUTER_MODEL:-openrouter/free}"
+      # HTTP-Referer identifies the app to OpenRouter. Left empty the header is omitted
+      # entirely; it used to be the hardcoded literal http://127.0.0.1/.
+      OpenRouter__Referer: "${OPENROUTER_REFERER:-}"
+      OpenRouter__Title: "${OPENROUTER_TITLE:-Webezida}"
+
+      # ---- reverse proxy ---------------------------------------------------------------
+      # Forwarded headers are ignored unless the peer is listed here. Put the proxy's address in
+      # PROXY_KNOWN_PROXIVES (single hop) or its network in PROXY_KNOWN_NETWORKS (CIDR).
+      Proxy__KnownProxies: "${PROXY_KNOWN_PROXIES:-}"
+      Proxy__KnownNetworks: "${PROXY_KNOWN_NETWORKS:-}"
+      Proxy__ForwardLimit: "${PROXY_FORWARD_LIMIT:-1}"
+
+      # ---- storage ---------------------------------------------------------------------
+      # Relative Data Source values are resolved INSIDE this directory, so the shipped
+      # "Data Source=webezida.db" lands in the volume rather than in the source tree. Set an
+      # absolute path here to place the database somewhere else.
+      Storage__DataDirectory: /var/lib/webezida
+      ConnectionStrings__Default: "${CONNECTION_STRING:-Data Source=webezida.db}"
+
+      # ---- content generation ----------------------------------------------------------
+      DeterministicOnly: "${DETERMINISTIC_ONLY:-true}"
+      Collector__Enabled: "${COLLECTOR_ENABLED:-true}"
+      Collector__IntervalMinutes: "${COLLECTOR_INTERVAL_MINUTES:-30}"
+      Collector__MinimumIntervalMinutes: "${COLLECTOR_MINIMUM_INTERVAL_MINUTES:-5}"
+      Collector__AutoGenerate: "${COLLECTOR_AUTO_GENERATE:-true}"
+      Collector__DeterministicOnly: "${COLLECTOR_DETERMINISTIC_ONLY:-true}"
+      Pipeline__DeterministicOnly: "${PIPELINE_DETERMINISTIC_ONLY:-true}"
+      Pipeline__AutoPublish: "${PIPELINE_AUTO_PUBLISH:-true}"
+      # Per-source target language, e.g. {"PC Gamer":"de","3DNews":"ru"}. Empty = every source
+      # translated into TRANSLATION_TARGET_LANG_DEFAULT.
+      Translation__PerSource: "${TRANSLATION_PER_SOURCE:-}"
+      Translation__TargetLangDefault: "${TRANSLATION_TARGET_LANG_DEFAULT:-ru}"
+      Translation__Backend: "${TRANSLATION_BACKEND:-gateway}"
+
+      TZ: "${TZ:-UTC}"
+
+    volumes:
+      # ONE volume holds the SQLite file, its -wal/-shm siblings, the *.bak schema snapshots and
+      # the DataProtection key ring. Losing it logs every operator out and loses the content.
+      - webezida-data:/var/lib/webezida
+      # Uncomment to keep downloaded news images across image rebuilds. The directory is writable
+      # by the non-root `app` user inside the container.
+      # - webezida-images:/app/wwwroot/images
+
+    # SQLite is a single writer: never scale this service horizontally on one volume.
+    deploy:
+      replicas: 1
+
+volumes:
+  webezida-data:

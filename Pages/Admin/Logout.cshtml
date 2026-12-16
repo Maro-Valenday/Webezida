@@ -1,0 +1,21 @@
+@page
+@model Webezida.Pages.Admin.LogoutModel
+@{
+    ViewData["Title"] = "Выход";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+<div class="wz-card p-4 mt-4">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p>Выйти из админ-панели?</p>
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">Выйти</button>
+            <a class="btn btn-secondary" href="/Admin">Отмена</a>
+        </form>
+    }
+    else
+    {
+        <p>Вы вышли из админ-панели. <a href="/Admin/Login">Войти снова</a></p>
+    }
+</div>

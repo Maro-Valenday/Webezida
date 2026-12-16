@@ -1,0 +1,101 @@
+﻿# .NET build output
+[Bb]in/
+[Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
+artifacts/
+publish/
+*.dll
+*.exe
+*.pdb
+*.deps.json
+*.runtimeconfig.json
+
+# IDE and local tooling
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+*~
+OmniRoute-release-*/
+node_modules/
+
+# Temporary build, audit and runtime directories
+.tmp*/
+**/.tmp*/
+data-dir*/
+**/data-dir*/
+child/
+**/child/
+
+# SQLite and runtime content
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+*.backup
+*.log
+*.trace
+*.dmp
+*.dump
+cookies.txt
+smoke-report.txt
+*-dry-run-*.png
+admin-dry-run-*.png
+
+# Data Protection key rings and other generated keys
+keys/
+**/keys/
+**/keys/*.xml
+*.pfx
+*.p12
+*.key
+*.pem
+*.crt
+*.cer
+*.der
+*.p7b
+*.p7c
+
+# Local model weights and provider downloads
+*.gguf
+*.safetensors
+*.onnx
+models/
+**/models/
+weights/
+**/weights/
+
+# Downloaded news images are runtime data, not source assets.
+wwwroot/images/*
+**/wwwroot/images/*
+
+# Environment files and local secrets. Keep only the template.
+.env
+.env.*
+!.env.example
+secrets.json
+secrets.*.json
+
+# Coverage, caches and editor state
+.coverage/
+coverage/
+.cache/
+*.cache
+
+# Local provider catalogs and personal configuration
+opencode.local.json
+or_*.json
+*.local.json
+
+# Local audit reports may contain machine paths and runtime evidence
+
+WEBEZIDA-AI-NEWSROOM-REPORT.md

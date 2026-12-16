@@ -1,0 +1,84 @@
+@using Webezida.Services
+@{
+    var language = ViewData["Language"]?.ToString() ?? "en";
+    var languageLabel = ViewData["LanguageLabel"]?.ToString() ?? "Language";
+    var title = ViewData["Title"]?.ToString() ?? "Webezida news";
+    var description = ViewData["MetaDescription"]?.ToString() ?? "Webezida news";
+    var canonical = ViewData["CanonicalUrl"]?.ToString();
+    var ogImage = ViewData["OgImage"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="@language">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="@description" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Webezida" />
+    <meta property="og:title" content="@title" />
+    <meta property="og:description" content="@description" />
+    <meta name="twitter:card" content="@(ogImage is null ? "summary" : "summary_large_image")" />
+    <meta name="twitter:title" content="@title" />
+    <meta name="twitter:description" content="@description" />
+    @if (!string.IsNullOrWhiteSpace(canonical))
+    {
+        <link rel="canonical" href="@canonical" />
+        <meta property="og:url" content="@canonical" />
+    }
+    @if (!string.IsNullOrWhiteSpace(ogImage))
+    {
+        <meta property="og:image" content="@ogImage" />
+        <meta name="twitter:image" content="@ogImage" />
+    }
+    <link rel="alternate" type="application/rss+xml" title="Webezida @language RSS" href="/rss/@language" />
+    <title>@title - Webezida</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .public-nav { border-bottom: 1px solid #d7dce1; padding: 12px 0; }
+        .public-nav-inner, .news-page { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+        .public-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .public-brand { color: #212529; font-weight: 700; text-decoration: none; }
+        .language-picker { display: flex; align-items: center; gap: 8px; }
+        .language-picker select { max-width: 190px; }
+        .news-page { padding-top: 28px; padding-bottom: 48px; }
+        .news-heading { margin-bottom: 24px; }
+        .news-heading h1 { font-size: 1.8rem; }
+        .language-name, .news-item time, .news-article time { color: #59636e; }
+        .news-list { list-style: none; margin: 0; padding: 0; }
+        .news-list > li { border-top: 1px solid #d7dce1; }
+        .news-item { padding: 20px 0; }
+        .news-item h2 { font-size: 1.25rem; margin-bottom: 8px; }
+        .news-item h2 a { color: #1d4e89; text-decoration: none; }
+        .news-item h2 a:hover, .read-more:hover { text-decoration: underline; }
+        .source-credit { color: #59636e; overflow-wrap: anywhere; }
+        .source-credit a { display: block; }
+        .empty-feed { border-top: 1px solid #d7dce1; padding: 20px 0; }
+        .news-body { white-space: pre-wrap; line-height: 1.65; }
+        .news-article { max-width: 760px; }
+        .news-article .news-lead { font-size: 1.15rem; font-weight: 600; }
+        .news-article .news-summary { color: #434c55; }
+        @@media (max-width: 560px) {
+            .public-nav-inner { align-items: flex-start; flex-direction: column; gap: 10px; }
+            .language-picker select { max-width: min(190px, 56vw); }
+        }
+    </style>
+</head>
+<body>
+    <header class="public-nav">
+        <div class="public-nav-inner">
+            <a class="public-brand" href="/news/@language">Webezida</a>
+            <label class="language-picker">
+                <span>@languageLabel</span>
+                <select aria-label="@languageLabel" onchange="window.location.assign(this.value)">
+                    @foreach (var option in LangCatalog.Supported)
+                    {
+                        <option value="/news/@option.Code" selected="@(option.Code == language ? "selected" : null)">@option.DisplayName</option>
+                    }
+                </select>
+            </label>
+        </div>
+    </header>
+    @RenderBody()
+</body>
+</html>

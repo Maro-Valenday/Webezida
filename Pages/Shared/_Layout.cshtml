@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Webezida</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body { background: #f4f6fa; }
+        .wz-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .status-New { background: #6c757d; } .status-Processing { background: #0d6efd; }
+        .status-Generated { background: #198754; } .status-Review { background: #ffc107; color: #000 !important; }
+        .status-Approved { background: #0dcaf0; color: #000 !important; } .status-Rejected { background: #dc3545; }
+        .status-PublishedManual { background: #212529; }
+        .cat { background: #e9ecef; border-radius: 6px; padding: 1px 8px; font-size: 12px; }
+        .item-row { cursor: pointer; } .item-row:hover { background: #f0f4ff; }
+        pre.facts { white-space: pre-wrap; font-size: 13px; }
+        .src-box { font-size: 13px; background: #f8f9fa; border-radius: 8px; padding: 10px 12px; }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/Admin">📰 Webezida</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item"><a class="nav-link" href="/Admin">Новости</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/Admin/Sources">Источники</a></li>
+                    </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="navbar-text me-3">👤 @User.Identity.Name</span>
+                        <a class="btn btn-sm btn-outline-light" href="/Admin/Logout">Выйти</a>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container-fluid px-3">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+    <footer class="border-top footer text-muted">
+        <div class="container">Webezida — подготовка материалов для <b>ручной</b> публикации. Автопостинг отключён.</div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

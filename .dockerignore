@@ -1,0 +1,84 @@
+# Build context hygiene. Everything here is either produced by a previous build or is runtime
+# state; copying any of it into the image would bake a stale database into a "clean" build.
+#
+# Without this file the build context would carry bin/, obj/ and ~10 MB of *.bak snapshots, and the
+# published image could end up containing a copy of the production SQLite database.
+
+# build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# runtime state - never belongs in an image.
+# NOTE: do NOT ignore "data/" here. The project has a SOURCE folder Data/ holding
+# AppDbContext.cs, and on a case-insensitive filesystem a "data/" line would exclude it from the
+# build context and break the build. The runtime directory is "data-dir/" (Storage:DataDirectory).
+data-dir/
+data-dir*/
+**/data-dir*/
+child/
+**/child/
+.tmp*/
+**/.tmp*/
+cookies.txt
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+*.backup
+*.log
+*.trace
+*.dmp
+*.dump
+*.pem
+*.crt
+*.cer
+*.der
+*.p7b
+*.p7c
+*.gguf
+*.safetensors
+*.onnx
+models/
+**/models/
+weights/
+**/weights/
+keys/
+**/keys/
+wwwroot/images/
+**/wwwroot/images/
+*-dry-run-*.png
+admin-dry-run-*.png
+smoke-report.txt
+
+# secrets and deployment descriptors
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+.gitattributes
+
+# the omniroute CLI monorepo, if it was ever placed here, is not a build input
+OmniRoute-release-*/
+node_modules/
+or_*.json
+opencode.local.json
+*.local.json
+
+# docs and deployment descriptors
+Dockerfile
+docker-compose*.yml
+*.md

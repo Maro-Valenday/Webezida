@@ -1,0 +1,68 @@
+@page "/news/{language}/{id:int}"
+@model Webezida.Pages.News.ItemModel
+@{
+    Layout = "_PublicLayout";
+    var article = Model.Article ?? throw new InvalidOperationException("Public news detail rendered without a published article.");
+    ViewData["Title"] = article.Title;
+    ViewData["Language"] = Model.ActiveLanguage;
+    ViewData["LanguageLabel"] = Model.Text.Language;
+}
+
+<main class="news-page" data-language="@Model.ActiveLanguage">
+    <p><a href="/news/@Model.ActiveLanguage">@Model.Text.BackToNews</a></p>
+    <article class="news-article" data-news-id="@article.Id" data-language="@article.Language">
+        <header class="news-heading">
+            <h1>@article.Title</h1>
+            <p class="news-meta"><span class="category-chip">@article.Category</span></p>
+            @if (article.PublishedAt is { } publishedAt)
+            {
+                <time datetime="@publishedAt.ToString("O")">@publishedAt.ToString("yyyy-MM-dd")</time>
+            }
+        </header>
+
+        @if (article.ImagePath is not null)
+        {
+            <figure class="news-hero">
+                <img src="@article.ImagePath" alt="" loading="eager" decoding="async" />
+            </figure>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(article.Lead))
+        {
+            <p class="news-lead">@article.Lead</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(article.Summary))
+        {
+            <p class="news-summary">@article.Summary</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(article.Body))
+        {
+            <div class="news-body">@article.Body</div>
+        }
+
+        @if (article.Tags.Count > 0)
+        {
+            <p class="news-tags" aria-label="Tags">
+                @foreach (var tag in article.Tags)
+                {
+                    <span class="tag-chip">@tag</span>
+                }
+            </p>
+        }
+
+        <p class="source-credit">
+            @Model.Text.OriginalSource: @article.SourceName
+            @if (!string.IsNullOrWhiteSpace(article.OriginalUrl))
+            {
+                @if (article.SafeOriginalUrl is not null)
+                {
+                    <a href="@article.SafeOriginalUrl" target="_blank" rel="noopener noreferrer">@article.OriginalUrl</a>
+                }
+                else
+                {
+                    <span>@article.OriginalUrl</span>
+                }
+            }
+        </p>
+    </article>
+</main>

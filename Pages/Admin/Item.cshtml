@@ -1,0 +1,688 @@
+@page "{id:int}"
+@model Webezida.Pages.Admin.ItemModel
+@{
+    ViewData["Title"] = "ÐœÐ°Ñ‚ÐµÑ€Ð¸Ð°Ð»";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+<a href="/Admin" class="btn btn-sm btn-outline-secondary mb-2">â† Ðš ÑÐ¿Ð¸ÑÐºÑƒ</a>
+<div id="alert"></div>
+<div id="deterministicBanner"></div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="wz-card p-3">
+            <h5>ðŸ“¥ Ð˜ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº</h5>
+            <div id="srcBox">Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ°â€¦</div>
+        </div>
+        <div class="wz-card p-3 mt-3">
+            <h6>ðŸ“ Ð˜Ð·Ð²Ð»ÐµÑ‡Ñ‘Ð½Ð½Ñ‹Ð¹ Ñ‚ÐµÐºÑÑ‚</h6>
+            <div id="rawBox" class="src-box" style="max-height:420px;overflow:auto"></div>
+        </div>
+        <div class="wz-card p-3 mt-3">
+            <h6>ðŸ”— Ð¡Ð²ÑÐ·Ð°Ð½Ð½Ñ‹Ðµ Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸ÐºÐ¸ / Ð´ÑƒÐ±Ð»Ð¸</h6>
+            <div id="linksBox" style="font-size:13px">â€”</div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="wz-card p-3">
+            <div class="d-flex gap-2 align-items-center mb-2 flex-wrap">
+                <h5 class="me-auto">âœ¨ Ð“Ð¾Ñ‚Ð¾Ð²Ñ‹Ð¹ Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»</h5>
+                <span id="stBadge"></span>
+            </div>
+            <label class="form-label">Ð—Ð°Ð³Ð¾Ð»Ð¾Ð²Ð¾Ðº</label>
+            <input id="edTitle" class="form-control mb-1" />
+            <div id="titleOptsBox" class="mb-2" style="font-size:13px"></div>
+            <label class="form-label">Ð›Ð¸Ð´ (1â€“2 Ð¿Ñ€ÐµÐ´Ð»Ð¾Ð¶ÐµÐ½Ð¸Ñ)</label>
+            <textarea id="edLead" class="form-control mb-2" rows="2"></textarea>
+            <label class="form-label">Ð¢ÐµÐºÑÑ‚ Ð¿Ð¾ÑÑ‚Ð°</label>
+            <textarea id="edBody" class="form-control mb-2" rows="10"></textarea>
+            <div class="row g-2 mb-2">
+                <div class="col-md-4"><label class="form-label">ÐšÐ°Ñ‚ÐµÐ³Ð¾Ñ€Ð¸Ñ</label>
+                    <select id="edCat" class="form-select">
+                        <option value="games">Games</option><option value="hardware">Hardware</option>
+                        <option value="software">Software</option><option value="ai">AI</option>
+                        <option value="tech">Tech</option><option value="other">Other</option>
+                    </select></div>
+                <div class="col-md-8"><label class="form-label">Ð¢ÐµÐ³Ð¸ (Ñ‡ÐµÑ€ÐµÐ· Ð·Ð°Ð¿ÑÑ‚ÑƒÑŽ)</label><input id="edTags" class="form-control" /></div>
+                <div class="col-md-4"><label class="form-label">Ð¢Ð¸Ð¿ Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°</label>
+                    <select id="edCt" class="form-select">
+                        <option value="news">News</option><option value="post">Post</option><option value="developerdiary">DeveloperDiary</option>
+                    </select></div>
+            </div>
+            <label class="form-label">Ð—Ð°Ð¼ÐµÑ‚ÐºÐ° Ñ€ÐµÑ†ÐµÐ½Ð·ÐµÐ½Ñ‚Ð°</label>
+            <input id="edNote" class="form-control mb-3" placeholder="Ð½ÐµÐ¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾" />
+            <div class="d-flex flex-wrap gap-2">
+                <button id="btnGen" class="btn btn-warning">âš™ï¸ Generate / Regenerate</button>
+                <button id="btnSave" class="btn btn-primary">ðŸ’¾ Save</button>
+                <button id="btnApprove" class="btn btn-success">âœ… Approve</button>
+                <button id="btnDraft" class="btn btn-outline-secondary">Draft</button>
+<button id="btnPubAuto" class="btn btn-outline-dark">Published</button>
+<button id="btnReject" class="btn btn-outline-danger">âœ– Reject</button>
+                <button id="btnCopy" class="btn btn-info">ðŸ“‹ Copy</button>
+                <button id="btnPub" class="btn btn-dark">ðŸ“Œ Ð ÑƒÑ‡Ð½Ð°Ñ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ñ Ð²Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð°</button>
+                <button id="btnDel" class="btn btn-outline-danger ms-auto">ðŸ—‘</button>
+            </div>
+            <div id="genInfo" class="text-muted mt-2" style="font-size:12px"></div>
+            <div class="d-flex gap-2 mt-2"><button id="btnTranslate" class="btn btn-outline-secondary btn-sm">ðŸŒ Translate</button></div>
+            <div class="alert alert-secondary mt-3" style="font-size:13px">
+                <b>Workflow:</b> Generate â†’ Review/Edit â†’ Save â†’ Approve â†’ <b>Copy</b> â†’ Ð²Ñ€ÑƒÑ‡Ð½ÑƒÑŽ Ð¾Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ¾Ð²Ð°Ñ‚ÑŒ Ð²Ð½Ðµ Webezida â†’ Â«Ð ÑƒÑ‡Ð½Ð°Ñ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ñ Ð²Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð°Â».<br />
+                Approved = Â«Ð³Ð¾Ñ‚Ð¾Ð² Ðº Ñ€ÑƒÑ‡Ð½Ð¾Ð¹ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸Â», Ð° Ð½Ðµ Â«Ð¾Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ¾Ð²Ð°Ð½Â». ÐÐ²Ñ‚Ð¾Ð¿Ð¾ÑÑ‚Ð¸Ð½Ð³Ð° Ð² Telegram/VK/Discord/X Ð² ÑÐ¸ÑÑ‚ÐµÐ¼Ðµ Ð½ÐµÑ‚.
+            </div>
+            <div id="pollBanner"></div>
+        </div>
+        <div class="wz-card p-3 mt-3">
+            <h6>ðŸ¤– AI Content Editor</h6>
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div style="min-width:220px">
+                    <label class="form-label" style="font-size:12px">ÐžÐ¿ÐµÑ€Ð°Ñ†Ð¸Ñ</label>
+                    <select id="aiOp" class="form-select form-select-sm"></select>
+                </div>
+                <div style="min-width:240px;flex:1">
+                    <label class="form-label" style="font-size:12px">Ð”Ð¾Ð¿. Ð¸Ð½ÑÑ‚Ñ€ÑƒÐºÑ†Ð¸Ñ (Ð½ÐµÐ¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾)</label>
+                    <input id="aiInstruction" class="form-control form-control-sm" placeholder="Ð½Ð°Ð¿Ñ€Ð¸Ð¼ÐµÑ€: Ð¾ÑÑ‚Ð°Ð²Ð¸Ñ‚ÑŒ 2 Ð°Ð±Ð·Ð°Ñ†Ð°, Ð±ÐµÐ· Ð²Ð¾Ð´Ñ‹" />
+                </div>
+                <button id="btnAiPreview" class="btn btn-sm btn-warning">âš¡ Ð¡Ð³ÐµÐ½ÐµÑ€Ð¸Ñ€Ð¾Ð²Ð°Ñ‚ÑŒ (preview)</button>
+                <button id="btnFactCheck" class="btn btn-sm btn-outline-danger">ðŸ§ª Fact Check</button>
+            </div>
+            <div id="aiMsg" class="text-muted mt-1" style="font-size:12px"></div>
+            <div id="aiPreviewBox" class="mt-2" style="display:none">
+                <label class="form-label" style="font-size:12px">Preview â€” Ð¿Ñ€Ð¸Ð½Ð¸Ð¼Ð°ÐµÑ‚ÑÑ Ñ‚Ð¾Ð»ÑŒÐºÐ¾ Ð¿Ð¾ ÐºÐ½Ð¾Ð¿ÐºÐµ Â«ÐŸÑ€Ð¸Ð½ÑÑ‚ÑŒÂ»</label>
+                <input id="aiPTitle" class="form-control form-control-sm mb-1" />
+                <textarea id="aiPLead" class="form-control form-control-sm mb-1" rows="2"></textarea>
+                <textarea id="aiPBody" class="form-control form-control-sm" rows="8"></textarea>
+                <input id="aiPTags" class="form-control form-control-sm mt-1" />
+                <div class="d-flex gap-2 mt-2">
+                    <button id="btnAiAccept" class="btn btn-sm btn-success">âœ” ÐŸÑ€Ð¸Ð½ÑÑ‚ÑŒ (Ð½Ð¾Ð²Ð°Ñ Ð²ÐµÑ€ÑÐ¸Ñ)</button>
+                    <button id="btnAiReject" class="btn btn-sm btn-outline-danger">âœ– ÐžÑ‚ÐºÐ»Ð¾Ð½Ð¸Ñ‚ÑŒ</button>
+                    <span id="aiPMeta" class="text-muted" style="font-size:12px"></span>
+                </div>
+            </div>
+            <div id="fcBox" class="mt-2" style="font-size:13px"></div>
+            <div class="mt-3">
+                <h6 style="font-size:13px">ðŸŒ Translation Status (TASK.md Â§13)</h6>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <button id="btnTransCheck" class="btn btn-sm btn-outline-secondary">ðŸ” ÐŸÐµÑ€ÐµÐ¿Ñ€Ð¾Ð²ÐµÑ€Ð¸Ñ‚ÑŒ Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´</button>
+                    <span id="transMsg" class="text-muted" style="font-size:12px"></span>
+                </div>
+                <div id="transBox" style="font-size:13px">â€”</div>
+            </div>
+        </div>
+        <div class="wz-card p-3 mt-3"><h6>ðŸ§¾ Ð¤Ð°ÐºÑ‚Ñ‹ / image prompt</h6><div id="factsBox" style="font-size:13px;white-space:pre-wrap">â€”</div></div>
+        <div class="wz-card p-3 mt-3">
+            <h6>ðŸ–¼ ÐžÑ€Ð¸Ð³Ð¸Ð½Ð°Ð»ÑŒÐ½Ð¾Ðµ Ð¸Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ðµ</h6>
+            <div class="row g-2">
+                <div class="col-6 col-md-4">
+                    <div class="text-muted" style="font-size:12px">ÐžÑ€Ð¸Ð³Ð¸Ð½Ð°Ð» / Ð²Ñ‹Ð±Ñ€Ð°Ð½Ð½Ð¾Ðµ</div>
+                    <img id="imgPrev" style="max-width:100%;border-radius:8px;display:none" alt="original" />
+                </div>
+                <div class="col-12 col-md-8" style="font-size:12px">
+                    <div class="text-muted">Ð˜ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº Ð¸Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ñ</div>
+                    <div id="provBox">â€”</div>
+                </div>
+            </div>
+            <div id="imgMeta" class="text-muted mt-1" style="font-size:12px"></div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button id="btnUseOrig" class="btn btn-sm btn-outline-primary">Use Original</button>
+                <span id="imgMsg" class="text-muted" style="font-size:12px"></span>
+            </div>
+            <div id="histBox" class="mt-2" style="font-size:12px"></div>
+        </div>
+        <div class="wz-card p-3 mt-3">
+            <h6>âœ… ÐŸÑ€Ð¾Ð²ÐµÑ€ÐºÐ° ÐºÐ°Ñ‡ÐµÑÑ‚Ð²Ð° Ð¿Ð¾ÑÑ‚Ð°</h6>
+            <div id="qualityBox" style="font-size:13px">â€”</div>
+        </div>
+        <div class="wz-card p-3 mt-3">
+            <h6>ðŸ•˜ Ð˜ÑÑ‚Ð¾Ñ€Ð¸Ñ Ð²ÐµÑ€ÑÐ¸Ð¹</h6>
+            <div id="verBox" style="font-size:13px">â€”</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const id = @Model.Id;
+let currentImg = null;
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(t, ok = true) { document.getElementById('alert').innerHTML = `<div class="alert alert-${ok ? 'success' : 'danger'}">${esc(t)}</div>`; setTimeout(() => document.getElementById('alert').innerHTML = '', 4000); }
+let dirty = false, loadedSignature = null;
+let copyNames = [];
+function hostLabel(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '').split('.')[0].replace(/[^\p{L}\p{N}]/gu, '');
+  } catch { return ''; }
+}
+['edTitle', 'edLead', 'edBody', 'edTags', 'edNote', 'edCat', 'edCt'].forEach(x => {
+  const el = document.getElementById(x); if (el) el.addEventListener('input', () => { dirty = true; });
+});
+async function load() {
+  const r = await fetch('/api/admin/news/' + id);
+  if (r.status === 401) { location.href = '/Admin/Login'; return; }
+  if (!r.ok) { msg('ÐœÐ°Ñ‚ÐµÑ€Ð¸Ð°Ð» Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½', false); return; }
+  const n = await r.json();
+  // Outlet names the copied text must not mention (TASK.md): this item's source, its host, and the
+  // sources merged into it.
+  copyNames = [n.sourceName, hostLabel(n.canonicalUrl)].concat((n.linkedSources || []).map(s => s.sourceName)).filter(Boolean);
+  const sig = [n.status, n.generationModel, n.generatedAt, n.generationError, n.extractionError,
+               n.updatedAt, n.validationStatus, n.confidence, n.selectedImagePath, (n.images || []).length].join('|');
+  // A server-side change while the operator is typing must never silently overwrite their input
+  if (loadedSignature !== null && loadedSignature !== sig && dirty) {
+    document.getElementById('pollBanner').innerHTML =
+      '<div class="alert alert-warning d-flex gap-2 align-items-center" style="font-size:13px">' +
+      '<span>ÐœÐ°Ñ‚ÐµÑ€Ð¸Ð°Ð» Ð¸Ð·Ð¼ÐµÐ½Ð¸Ð»ÑÑ Ð½Ð° ÑÐµÑ€Ð²ÐµÑ€Ðµ, Ð²Ð°ÑˆÐ¸ Ð¿Ñ€Ð°Ð²ÐºÐ¸ Ð½Ðµ ÑÐ¾Ñ…Ñ€Ð°Ð½ÐµÐ½Ñ‹.</span>' +
+      '<button class="btn btn-sm btn-outline-primary" id="btnReloadNow">Ð—Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ ÑÐµÑ€Ð²ÐµÑ€Ð½ÑƒÑŽ Ð²ÐµÑ€ÑÐ¸ÑŽ</button></div>';
+    document.getElementById('btnReloadNow').onclick = () => { dirty = false; document.getElementById('pollBanner').innerHTML = ''; load(); };
+  }
+  renderVolatile(n);
+  if (!dirty) {
+    document.getElementById('edTitle').value = n.generatedTitle || n.title || '';
+    document.getElementById('edLead').value = n.generatedLead || '';
+    document.getElementById('edBody').value = n.generatedBody || '';
+    document.getElementById('edCat').value = n.category || 'other';
+    document.getElementById('edTags').value = n.tags || '';
+    document.getElementById('edNote').value = n.reviewNote || '';
+  }
+  loadedSignature = sig;
+}
+function renderVolatile(n) {
+  const deterministic = !!n.deterministicOnly;
+  const banner = document.getElementById('deterministicBanner');
+  if (banner) banner.innerHTML = deterministic
+    ? '<div class="alert alert-success py-2" role="status"><b>DeterministicOnly</b>: Сбор и черновик используют только исходные данные и правила. AI editor, fact check, translation и backend probes отключены.</div>'
+    : '';
+  ['btnAiPreview', 'btnFactCheck', 'btnAiAccept', 'btnTranslate'].forEach(key => {
+    const control = document.getElementById(key);
+    if (control) control.disabled = deterministic;
+  });
+  const aiInstruction = document.getElementById('aiInstruction');
+  if (aiInstruction) aiInstruction.disabled = deterministic;
+  const aiOp = document.getElementById('aiOp');
+  if (aiOp) aiOp.disabled = deterministic;
+  document.getElementById('srcBox').innerHTML =
+    `<div><b>${esc(n.title)}</b></div>
+     <div class="text-muted">Ð˜ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº: ${esc(n.sourceName)} â€¢ ${esc(n.category)} â€¢ ${esc(n.language)} â€¢ ÑÑ‚Ð°Ñ‚ÑƒÑ <b>${esc(n.status)}</b></div>
+     <div class="text-muted" style="font-size:12px">Category rule: ${esc(n.categoryReason || '—')} (score ${esc(n.categoryScore ?? 0)}, confidence ${esc(n.categoryConfidence ?? 0)})</div>
+     <div style="font-size:13px">ÐžÐ¿ÑƒÐ±Ð»Ð¸ÐºÐ¾Ð²Ð°Ð½Ð¾: ${esc(n.publishedAt ?? 'â€”')} â€¢ ÐŸÐ¾Ð»ÑƒÑ‡ÐµÐ½Ð¾: ${esc((n.fetchedAt || '').substring(0, 16).replace('T', ' '))}</div>
+     <div style="font-size:13px">ÐžÑ€Ð¸Ð³Ð¸Ð½Ð°Ð»: <a href="${esc(n.canonicalUrl)}" target="_blank" rel="noopener">${esc(n.canonicalUrl)}</a></div>
+     ${n.generationError ? `<div class="alert alert-warning mt-2 p-2" style="font-size:12px">LLM: ${esc(n.generationError)}</div>` : ''}
+     ${n.extractionError ? `<div class="alert alert-warning mt-2 p-2" style="font-size:12px">Extract: ${esc(n.extractionError)}</div>` : ''}
+     ${n.isDuplicate ? `<div class="alert alert-info mt-2 p-2" style="font-size:12px">Ð”ÑƒÐ±Ð»ÑŒ â†’ <a href="/Admin/Item/${n.duplicateOfId}">#${n.duplicateOfId}</a> (score ${n.duplicateScore})</div>` : ''}`;
+  document.getElementById('rawBox').textContent = (n.extractedText || n.rawDescription || '(Ð¿ÑƒÑÑ‚Ð¾)').substring(0, 8000);
+  const links = [...(n.linkedSources || []).map(s => `â€¢ ${esc(s.sourceName)}: <a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">${esc(s.title.substring(0, 80))}</a>`),
+                 ...(n.duplicates || []).map(d => `â€¢ Ð´ÑƒÐ±Ð»ÑŒ #${d.id} ${esc(d.sourceName)}: <a href="/Admin/Item/${d.id}">${esc(d.title.substring(0, 80))}</a>`)];
+  document.getElementById('linksBox').innerHTML = links.join('<br/>') || 'â€”';
+  document.getElementById('stBadge').innerHTML = `<span class="badge status-${esc(n.status)}">${esc(n.status)}</span>`;
+  document.getElementById('genInfo').textContent =
+    `ÐœÐ¾Ð´ÐµÐ»ÑŒ: ${n.generationModel || 'â€”'} â€¢ validation: ${n.validationStatus || 'â€”'} â€¢ confidence: ${n.confidence || 'â€”'} â€¢ ÑÐ³ÐµÐ½ÐµÑ€Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð¾: ${n.generatedAt || 'â€”'}`;
+  try {
+    const fb = document.getElementById('factsBox');
+    // activeFacts arrives as a real array now â€” render one readable line per fact instead of the raw
+    // stored JSON with its \uXXXX escapes.
+    const facts = Array.isArray(n.activeFacts) ? n.activeFacts : [];
+    const lines = ['ÐŸÑ€Ð¾Ð²ÐµÑ€ÐµÐ½Ð½Ñ‹Ðµ Ñ„Ð°ÐºÑ‚Ñ‹:'];
+    if (!facts.length) lines.push('â€” Ñ„Ð°ÐºÑ‚Ð¾Ð² Ð½ÐµÑ‚ â€”');
+    facts.forEach((f, i) => lines.push('  ' + (i + 1) + '. ' + f));
+    const ip = (n.activeImagePrompt || '').toString();
+    if (ip) { lines.push(''); lines.push('Image prompt: ' + ip); }
+    fb.textContent = lines.join('\n');
+  } catch {}
+  if (n.factCheck) renderFactCheck(n.factCheck);
+  if (n.translation) renderTranslation(n.translation);
+  currentImg = n.selectedImagePath || n.localImage || null;
+  const prev = document.getElementById('imgPrev');
+  prev.onerror = () => { prev.style.display = 'none'; };
+  if (currentImg) { prev.src = currentImg; prev.style.display = 'block'; }
+  else { prev.removeAttribute('src'); prev.style.display = 'none'; }
+  const imgs = n.images || [];
+  const setImg = (el, src) => {
+    if (!src) { el.removeAttribute('src'); el.style.display = 'none'; return; }
+    el.onerror = () => { el.style.display = 'none'; };
+    el.src = src; el.style.display = 'block';
+  };
+  setImg(document.getElementById('imgPrev'), n.selectedImagePath || n.localImage || null);
+  const dims = (n.imageWidth && n.imageHeight) ? (n.imageWidth + 'Ã—' + n.imageHeight) : 'â€”';
+  document.getElementById('imgMeta').textContent = 'Ð˜ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº: ' + (n.imageSource || 'â€”') + ' â€¢ ÑÑ‚Ð°Ñ‚ÑƒÑ: ' + (n.imageStatus || 'â€”')
+    + ' â€¢ Ñ€Ð°Ð·Ð¼ÐµÑ€: ' + dims + ' â€¢ Ð¸Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ð¹: ' + imgs.length + ' â€¢ Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»: ' + (n.originalImageUrl || 'â€”');
+  renderProvenance(imgs);
+  renderHistory(imgs);
+  renderTitleOptions(n);
+  renderQuality(n.quality);
+}
+
+// ---------- headline options (TASK.md sections 3, 16) ----------
+// [Use Title 1/2/3] is a DATABASE WRITE: the variants already exist, so choosing one never calls
+// the LLM again. The server answers with the new headline and the recomputed quality report.
+function renderTitleOptions(n) {
+  const box = document.getElementById('titleOptsBox');
+  const variants = (n.titleVariants || []).filter(Boolean);
+  if (!variants.length) { box.innerHTML = ''; return; }
+  const sel = Number.isInteger(n.selectedTitleIndex) ? n.selectedTitleIndex : 0;
+  box.innerHTML = '<div class="text-muted" style="font-size:12px">Ð’Ð°Ñ€Ð¸Ð°Ð½Ñ‚Ñ‹ Ð·Ð°Ð³Ð¾Ð»Ð¾Ð²ÐºÐ° (Webezida):</div>' +
+    variants.map((v, i) =>
+      '<div class="d-flex gap-2 align-items-start mt-1">' +
+        '<span class="badge text-bg-secondary">' + (i + 1) + '</span>' +
+        '<span style="flex:1' + (i === sel ? ';font-weight:600' : '') + '">' + esc(v) + '</span>' +
+        '<button class="btn btn-sm btn-outline-primary" data-title-opt="' + i + '">Use Title ' + (i + 1) + '</button>' +
+      '</div>').join('');
+  box.querySelectorAll('[data-title-opt]').forEach(btn => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.titleOpt);
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/admin/news/' + id + '/titles/select', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ index: idx }) });
+        const j = await r.json();
+        if (!r.ok || !j.ok) { msg(j.error || 'ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¿Ñ€Ð¸Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ð²Ð°Ñ€Ð¸Ð°Ð½Ñ‚', false); return; }
+        document.getElementById('edTitle').value = j.title || '';
+        dirty = false;
+        msg('Ð—Ð°Ð³Ð¾Ð»Ð¾Ð²Ð¾Ðº Ð¿Ñ€Ð¸Ð¼ÐµÐ½Ñ‘Ð½: Ð²Ð°Ñ€Ð¸Ð°Ð½Ñ‚ ' + (idx + 1) + ' (Ð²ÐµÑ€ÑÐ¸Ñ ' + (j.versionId ?? 'â€”') + ')');
+        await load();
+      } finally { btn.disabled = false; }
+    };
+  });
+}
+
+// ---------- post quality report (TASK.md sections 17-18) ----------
+function renderQuality(q) {
+  const box = document.getElementById('qualityBox');
+  if (!q || !Array.isArray(q.checks)) { box.textContent = 'â€”'; return; }
+  const head = `<div class="d-flex gap-2 align-items-center mb-1">
+      <span class="badge ${q.ok ? 'text-bg-success' : 'text-bg-danger'}">${q.ok ? 'PASS' : 'FAIL'}</span>
+      <span class="text-muted" style="font-size:12px">${q.score}% Ð¿Ñ€Ð¾Ð²ÐµÑ€Ð¾Ðº Ð¿Ñ€Ð¾Ð¹Ð´ÐµÐ½Ð¾</span></div>`;
+  box.innerHTML = head + (q.checks || []).map(c =>
+    `<div style="font-size:13px">${c.ok ? 'âœ…' : 'âŒ'} <b>${esc(c.label)}</b> â€” ${esc(c.reason)}</div>`).join('');
+}
+async function save(silent = false) {
+  const r = await fetch('/api/admin/news/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ generatedTitle: document.getElementById('edTitle').value, generatedLead: document.getElementById('edLead').value,
+      generatedBody: document.getElementById('edBody').value, category: document.getElementById('edCat').value,
+      tags: document.getElementById('edTags').value, reviewNote: document.getElementById('edNote').value,
+      contentType: document.getElementById('edCt').value }) });
+  const j = await r.json();
+  if (!silent) msg(r.ok ? 'Ð¡Ð¾Ñ…Ñ€Ð°Ð½ÐµÐ½Ð¾ (ÑÑ‚Ð°Ñ‚ÑƒÑ: ' + j.status + ')' : 'ÐžÑˆÐ¸Ð±ÐºÐ° ÑÐ¾Ñ…Ñ€Ð°Ð½ÐµÐ½Ð¸Ñ', r.ok);
+  return r.ok;
+}
+document.getElementById('btnSave').onclick = () => save().then(ok => { if (ok) dirty = false; load(); loadVersions(); });
+document.getElementById('btnGen').onclick = async (e) => {
+  const b = e.target; b.disabled = true; b.textContent = 'â³ Ð“ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ñâ€¦';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/generate', { method: 'POST' });
+    const j = await r.json();
+    if (j.ok) { msg('Ð¡Ð³ÐµÐ½ÐµÑ€Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð¾ (' + j.draft.model + ', ' + j.draft.validationStatus + ')'); }
+    else msg('ÐžÑˆÐ¸Ð±ÐºÐ° Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ð¸: ' + j.error, false);
+  } catch { msg('ÐžÑˆÐ¸Ð±ÐºÐ° Ð³ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ð¸', false); }
+  b.disabled = false; b.textContent = 'âš™ï¸ Generate / Regenerate'; load();
+};
+document.getElementById('btnApprove').onclick = async () => {
+  await save(true);
+  const note = document.getElementById('edNote').value;
+  const r = await fetch('/api/admin/news/' + id + '/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
+  const j = await r.json().catch(() => ({}));
+  msg(r.ok ? 'Approved â€” Ð³Ð¾Ñ‚Ð¾Ð² Ðº Ñ€ÑƒÑ‡Ð½Ð¾Ð¹ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸' : ('ÐÐµÐ»ÑŒÐ·Ñ approve: ' + (j.error || r.status)), r.ok); load();
+};
+// Draft and Published go through the validated status authority rather than a bespoke endpoint,
+// so an illegal transition is refused with the same explanation the API gives.
+async function moveStatus(status, label) {
+  const r = await fetch('/api/admin/news/' + id + '/status', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, reason: document.getElementById('edNote').value || null })
+  });
+  const j = await r.json().catch(() => ({}));
+  msg(r.ok ? label : ('ÐÐµÐ»ÑŒÐ·Ñ ' + status + ': ' + (j.error || r.status) + (j.allowed ? ' (Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¾: ' + j.allowed.join(', ') + ')' : '')), r.ok);
+  load();
+}
+document.getElementById('btnDraft').onclick = () => moveStatus('Draft', 'Ð§ÐµÑ€Ð½Ð¾Ð²Ð¸Ðº');
+document.getElementById('btnPubAuto').onclick = () => moveStatus('Published', 'ÐžÐ¿ÑƒÐ±Ð»Ð¸ÐºÐ¾Ð²Ð°Ð½Ð¾');
+document.getElementById('btnReject').onclick = async () => {
+  const r = await fetch('/api/admin/news/' + id + '/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: document.getElementById('edNote').value }) });
+  msg(r.ok ? 'Rejected' : 'ÐžÑˆÐ¸Ð±ÐºÐ°', r.ok); load();
+};
+document.getElementById('btnPub').onclick = async () => {
+  const r = await fetch('/api/admin/news/' + id + '/publish-manual', { method: 'POST' });
+  const j = await r.json().catch(() => ({}));
+  msg(r.ok ? 'ÐžÑ‚Ð¼ÐµÑ‡ÐµÐ½Ð¾: Ð¾Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ¾Ð²Ð°Ð½Ð¾ Ð²Ñ€ÑƒÑ‡Ð½ÑƒÑŽ' : (j.error || 'Ð¡Ð½Ð°Ñ‡Ð°Ð»Ð° Approve'), r.ok); load();
+};
+document.getElementById('btnDel').onclick = async () => {
+  if (!confirm('Ð£Ð´Ð°Ð»Ð¸Ñ‚ÑŒ Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»?')) return;
+  const r = await fetch('/api/admin/news/' + id, { method: 'DELETE' });
+  if (r.ok) location.href = '/Admin'; else msg('ÐžÑˆÐ¸Ð±ÐºÐ° ÑƒÐ´Ð°Ð»ÐµÐ½Ð¸Ñ', false);
+};
+document.getElementById('btnCopy').onclick = async () => {
+  // Real clipboard copy (Clipboard API with fallback).
+  // TASK.md: the clipboard gets title + lead + body and NOTHING else â€” no source, no author,
+  // no source URL, no service data, not even the image path.
+  const text = copyPayload();
+  try {
+    await navigator.clipboard.writeText(text);
+    msg('Ð¡ÐºÐ¾Ð¿Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð¾ Ð² Ð±ÑƒÑ„ÐµÑ€ Ð¾Ð±Ð¼ÐµÐ½Ð° (' + text.length + ' ÑÐ¸Ð¼Ð²Ð¾Ð»Ð¾Ð²)');
+  } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+    msg('Ð¡ÐºÐ¾Ð¿Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð¾ (fallback)');
+  }
+};
+// Client mirror of Services/AttributionSanitizer.cs â€” the server sanitizes too, but the operator
+// must never even see an attribution in the copied text, and unsaved edits are what gets copied.
+function nameAlternation(names) {
+  const alts = [];
+  for (const raw of names) {
+    if (!raw) continue;
+    const name = raw.trim();
+    if (name.length < 2 || name.length > 120) continue;
+    alts.push(name);
+    const sq = name.replace(/[^\p{L}\p{N}]/gu, '');
+    if (sq.length >= 5 && sq !== name) alts.push(sq);
+    const m = name.match(/^(.+?)\s+(games|tech|blog|news|gear|play|hardware)$/i);
+    if (m && m[1].trim().length >= 3 && m[1].trim().toLowerCase() !== 'openai') alts.push(m[1].trim());
+  }
+  if (!alts.length) return null;
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return '(?<![\\p{L}\\p{N}])(?:' + [...new Set(alts)].sort((a, b) => b.length - a.length).map(esc).join('|') + ')(?![\\p{L}\\p{N}])';
+}
+// Attribution to an outlet this item never saw: "ÐŸÐ¾ Ð´Ð°Ð½Ð½Ñ‹Ð¼ Bloomberg, â€¦", "According to TechCrunch, â€¦",
+// "Ð¡Ð¾Ð³Ð»Ð°ÑÐ½Ð¾ Â«ÐšÐ¾Ð¼Ð¼ÐµÑ€ÑÐ°Ð½Ñ‚ÑƒÂ», â€¦". The preposition is matched case-insensitively, the NAME half must be
+// capitalised â€” that is what keeps the ordinary "Ð¿Ð¾ Ð´Ð°Ð½Ð½Ñ‹Ð¼ Ð°Ð½Ð°Ð»Ð¸Ñ‚Ð¸ÐºÐ¾Ð²" wording. JavaScript has no
+// inline "(?-i:â€¦)" group, so the name is scanned with separate case-sensitive sticky regexes; this
+// mirrors UnknownPrepNameRx + LooksLikeOutlet in Services/AttributionSanitizer.cs.
+const CAPS_NAME_RX = /\p{Lu}[\p{L}\p{N}'â€™.\-]*(?:\s+\p{Lu}[\p{L}\p{N}'â€™.\-]*){0,3}/uy;
+// two to four capitalised words â€” JS has no "(?-i:â€¦)", so the case-sensitive part is a literal
+const multiWordName = "[A-ZÐ-Ð¯Ð][\\p{L}\\p{N}'â€™.\\-]*(?:\\s+[A-ZÐ-Ð¯Ð][\\p{L}\\p{N}'â€™.\\-]*){1,3}";
+const NAME_SEP_RX = /\s*(?:,|;|Ð¸(?![\p{L}])|and(?![\p{L}])|&)\s*/iuy;
+const QUOTED_NAME_RX = /^[Â«â€œ][^Â»â€\n]{2,80}[Â»â€]/u;
+function outletNameEnd(text, i) {
+  CAPS_NAME_RX.lastIndex = i;
+  const m = CAPS_NAME_RX.exec(text);
+  return m ? i + m[0].length : -1;
+}
+function looksLikeOutlet(name) {
+  const toks = (name || '').split(/\s*(?:,|;|Ð¸|and|&)\s*|\s+/).filter(Boolean);
+  if (!toks.length || !toks.every(x => /^\p{Lu}/u.test(x))) return false;  // "Ð¿Ð¾ Ð´Ð°Ð½Ð½Ñ‹Ð¼ Ð°Ð½Ð°Ð»Ð¸Ñ‚Ð¸ÐºÐ¾Ð²"
+  if (toks.length > 1) return true;                                        // "Financial Times"
+  return /[A-Z]/.test(toks[0]) || !/\p{Ll}/u.test(toks[0]);               // "Ð Ð‘Ðš", "TechCrunch"
+}
+function stripUnknownPrep(text, preps) {
+  if (!text) return text;
+  const prepRx = new RegExp('(?<![\\p{L}\\p{N}])(?:' + preps + ')\\s*[:ï¼š\\-â€”â€“]?\\s*', 'giu');
+  let out = '', pos = 0, m;
+  while ((m = prepRx.exec(text)) !== null) {
+    const start = m.index;
+    let i = prepRx.lastIndex, end;
+    const quoted = QUOTED_NAME_RX.exec(text.slice(i, i + 90));
+    if (quoted) end = i + quoted[0].length;
+    else {
+      end = outletNameEnd(text, i);
+      if (end < 0) continue;                                   // "Ð¿Ð¾ Ð´Ð°Ð½Ð½Ñ‹Ð¼ Ð°Ð½Ð°Ð»Ð¸Ñ‚Ð¸ÐºÐ¾Ð²" â€” keep
+      for (;;) {                                               // "Bloomberg Ð¸ Financial Times"
+        NAME_SEP_RX.lastIndex = end;
+        const sep = NAME_SEP_RX.exec(text);
+        if (!sep || !sep[0].length) break;
+        const next = outletNameEnd(text, sep.index + sep[0].length);
+        if (next < 0) break;
+        end = next;
+      }
+      if (!looksLikeOutlet(text.slice(i, end))) continue;       // "ÑÐ¾Ð³Ð»Ð°ÑÐ½Ð¾ ÐšÐ¾Ð½ÑÑ‚Ð¸Ñ‚ÑƒÑ†Ð¸Ð¸" â€” keep
+    }
+    out += text.slice(pos, start) + ' ';
+    pos = end;
+    if (text[pos] === ',') pos++;
+    prepRx.lastIndex = pos;
+  }
+  return out + text.slice(pos);
+}
+function stripAttribution(text) {
+  if (!text) return '';
+  const n = nameAlternation(copyNames);
+  const preps = 'Ð¿Ð¾\\s+Ð´Ð°Ð½Ð½Ñ‹Ð¼|Ð¿Ð¾\\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°Ð¼|Ð¿Ð¾\\s+Ð¸Ð½Ñ„Ð¾Ñ€Ð¼Ð°Ñ†Ð¸Ð¸|Ð¿Ð¾\\s+ÑÐ¾Ð¾Ð±Ñ‰ÐµÐ½Ð¸ÑŽ|Ð¿Ð¾\\s+Ð·Ð°ÑÐ²Ð»ÐµÐ½Ð¸ÑŽ|Ð¿Ð¾\\s+ÑÐ»Ð¾Ð²Ð°Ð¼|ÑÐ¾Ð³Ð»Ð°ÑÐ½Ð¾|ÑÐ¾\\s+ÑÑÑ‹Ð»ÐºÐ¾Ð¹\\s+Ð½Ð°|Ð²\\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ðµ|Ð²\\s+ÑÑ‚Ð°Ñ‚ÑŒÐµ|Ð²\\s+Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸|Ð²\\s+ÐºÐ¾Ð»Ð¾Ð½ÐºÐµ|Ð²\\s+Ñ€ÐµÐ¿Ð¾Ñ€Ñ‚Ð°Ð¶Ðµ|according\\s+to|as\\s+reported\\s+by|per|via';
+  const verbs = 'ÑÐ¾Ð¾Ð±Ñ‰\\w{0,6}|Ð¿Ð¸Ñˆ\\w{0,4}|Ð½Ð°Ð¿Ð¸ÑÐ°Ð»[Ð°Ð¸]?|Ð¾Ñ‚Ð¼ÐµÑ‡\\w{0,6}|ÑƒÑ‚Ð¾Ñ‡Ð½Ð¸Ð»[Ð°Ð¸]?|Ð·Ð°ÑÐ²Ð»Ñ\\w{0,5}|Ð·Ð°ÑÐ²Ð¸Ð»[Ð°Ð¸]?|ÑƒÑ‚Ð²ÐµÑ€Ð¶Ð´\\w{0,6}|Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¸Ð»[Ð°Ð¸]?|Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð¶Ð´Ð°\\w{0,6}|Ñ€Ð°ÑÑÐºÐ°Ð·\\w{0,8}|Ð¸Ð½Ñ„Ð¾Ñ€Ð¼Ð¸Ñ€Ñƒ\\w{0,4}|Ñ†Ð¸Ñ‚Ð¸Ñ€Ñƒ\\w{0,4}|Ð¿Ñ€Ð¸Ð²Ð¾Ð´Ð¸Ñ‚|ÑÑÑ‹Ð»Ð°ÐµÑ‚ÑÑ|ÐºÐ¾Ð¼Ð¼ÐµÐ½Ñ‚Ð¸Ñ€Ñƒ\\w{0,4}|Ð´Ð¾Ð±Ð°Ð²Ð¸Ð»[Ð°Ð¸]?|Ð´Ð¾Ð±Ð°Ð²Ð»ÑÐµÑ‚|Ð¾Ñ‚Ð²ÐµÑ‡Ð°ÐµÑ‚|reports?|says?|said|wrote|notes|claims|states|adds|reveals|links\\s+to';
+  const labelBare = '^[^\\p{L}\\p{N}]{0,4}(?:Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº|Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸ÐºÐ¸|Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº(?:Ð¾Ð¼)?|Ð¿ÐµÑ€Ð²Ð¾Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº|Ð°Ð²Ñ‚Ð¾Ñ€|Ð°Ð²Ñ‚Ð¾Ñ€Ñ‹|Ð°Ð²Ñ‚Ð¾Ñ€\\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸|Ð°Ð²Ñ‚Ð¾Ñ€\\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°|Ð°Ð²Ñ‚Ð¾Ñ€Ð°\\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸|Ð°Ð²Ñ‚Ð¾Ñ€Ð°\\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°|ÑÐ¾\\s+ÑÐ»Ð¾Ð²Ð°Ð¼Ð¸\\s+ÑÐ»Ð¾Ð²|ÐºÐ°Ðº\\s+ÑÐ¾Ð¾Ð±Ñ‰Ð°ÐµÑ‚|ÐºÐ°Ðº\\s+ÑÐ¾Ð¾Ð±Ñ‰Ð°ÐµÑ‚ÑÑ|Ð¿Ð¾\\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°Ð¼|ÑÐ¾\\s+ÑÑÑ‹Ð»ÐºÐ¾Ð¹\\s+Ð½Ð°|ÑÑ‚Ð°Ñ‚ÑŒÑ[-\\s]Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»|Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»(?:ÑŒÐ½Ð¾Ð¹|Ð°Ñ)?\\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸)(?:\\s*[:ï¼š\\-â€”â€“]|\\s*$)';
+  const labelSep = '^[^\\p{L}\\p{N}]{0,4}(?:Ñ„Ð¾Ñ‚Ð¾|Ñ„Ð¾Ñ‚Ð¾Ð³Ñ€Ð°Ñ„|Ð¼ÐµÐ´Ð¸Ð°|Ð¿Ñ€ÐµÑÑ[-\\s]ÑÐ»ÑƒÐ¶Ð±Ð°|credit|credits|source|sources|original\\s+source|via|media|outlet|photo|press\\s+service|image\\s+credit|read\\s+more|Ñ‡Ð¸Ñ‚Ð°Ñ‚ÑŒ\\s+Ð´Ð°Ð»ÐµÐµ|Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸[ÑÐ¸ÑŽ])\\s*[:ï¼š\\-â€”â€“]';
+  let t = text.replace(/\r\n/g, '\n').split('\n')
+    .map(l => l.trim())
+    .filter(l => {
+      if (!l) return true;
+      if (l.length <= 200 && (new RegExp(labelBare, 'iu').test(l) || new RegExp(labelSep, 'iu').test(l))) return false;
+      if (/^https?:\/\/\S+$/i.test(l) || /^www\.\S+$/i.test(l)) return false;
+      if (n && l.length <= 120 && new RegExp('^(?:' + n + ')[.,;:]?$', 'iu').test(l)) return false;
+      return true;
+    }).join('\n');
+  t = t.replace(/(?<![\p{L}\p{N}])(?:https?:\/\/|www\.)\S+|(?<![\p{L}\p{N}])[a-z0-9][a-z0-9-]{1,30}\.(?:com|net|org|ru|su|ua|by|kz|io|co|uk|de|fr|gg|me|tv|info|biz|news|tech|blog|site|online|app)(?:\.\w{2,4})?(?:\/\S*)?/giu, ' ');
+  if (n) {
+    const rx = [
+      new RegExp('(?<![\\p{L}\\p{N}])(?:' + preps + ')\\s*[:ï¼š\\-â€”â€“]?\\s*' + n + '(?:\\s*(?:,|;|Ð¸|and|&|/)\\s*' + n + ')*\\s*,?', 'giu'),
+      new RegExp(n + '\\s*[,;:]?\\s+(?:' + verbs + ')(?![Ð°-ÑÑ‘a-z])\\s*,?(?:\\s*(?:Ñ‡Ñ‚Ð¾|ÐºÐ¾Ñ‚Ð¾Ñ€Ñ‹Ð¹|ÐºÐ¾Ñ‚Ð¾Ñ€Ð°Ñ|Ð°|Ð½Ð¾|Ð¸|Ð¾Ð´Ð½Ð°ÐºÐ¾)(?![Ð°-ÑÑ‘a-z]))?', 'giu'),
+      new RegExp('[â€”â€“-]\\s*' + n + '(?=$|[\\s,.;:!?)\\]])', 'giu')
+    ];
+    rx.forEach(r => { t = t.replace(r, ' '); });
+  }
+  // Attribution to an outlet this item never saw ("ÐŸÐ¾ Ð´Ð°Ð½Ð½Ñ‹Ð¼ Bloomberg, â€¦", "Ð¡Ð¾Ð³Ð»Ð°ÑÐ½Ð¾ Â«ÐšÐ¾Ð¼Ð¼ÐµÑ€ÑÐ°Ð½Ñ‚ÑƒÂ», â€¦").
+  // A bare "Valve reports" is a company fact, not a source label, so it stays.
+  t = stripUnknownPrep(t, preps);
+  // "The Verge reports â€¦" â€” a multi-word capitalised name in front of a reporting verb is a
+  // publication; a single word ("Valve") or a Cyrillic multi-word name (a person) stays.
+  t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])(' + multiWordName + ')\\s*,?\\s+(?:' + verbs +
+    ')(?![Ð°-ÑÑ‘a-z])(?:\\s*,?\\s*(?:Ñ‡Ñ‚Ð¾|ÐºÐ¾Ñ‚Ð¾Ñ€Ñ‹Ð¹|ÐºÐ¾Ñ‚Ð¾Ñ€Ð°Ñ|Ð°|Ð½Ð¾|Ð¸|Ð¾Ð´Ð½Ð°ÐºÐ¾)(?![Ð°-ÑÑ‘a-z]))?', 'giu'),
+    (m, name) => name.trim().split(/\s+/).length > 1 &&
+                 name.trim().split(/\s+/).every(x => /^[A-Z]/.test(x)) ? ' ' : m);
+  t = t.replace(/(?<![\p{L}\p{N}])(?:Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº|Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸ÐºÐ¸|Ð¿ÐµÑ€Ð²Ð¾Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº|Ð°Ð²Ñ‚Ð¾Ñ€\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸|Ð°Ð²Ñ‚Ð¾Ñ€\s+Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð°)\s*[:ï¼š]\s*/giu, ' ');
+  t = t.replace(/(?<![\p{L}\p{N}])(?:Ð¿Ð¾\s+ÑÐ»Ð¾Ð²Ð°Ð¼\s+Ð°Ð²Ñ‚Ð¾Ñ€Ð°(?:\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸)?|Ð²\s+ÑÑ‚Ð°Ñ‚ÑŒÐµ[-\s]Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»Ðµ|Ð²\s+Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»Ðµ\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸|Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»(?:ÑŒÐ½Ð¾Ð¹|Ð°Ñ)?\s+ÑÑ‚Ð°Ñ‚ÑŒÐ¸|ÑÐ¾\s+ÑÑÑ‹Ð»ÐºÐ¾Ð¹\s+Ð½Ð°\s+Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº|Ð¾Ñ€Ð¸Ð³Ð¸Ð½Ð°Ð»ÑŒÐ½Ð¾Ð¹\s+Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸[Ð¸Ð¹])(?![Ð°-ÑÑ‘a-z])/giu, ' ');
+  const outLines = [];
+  t.split('\n').forEach(l => {
+    l = l.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([,.;:!?%\)])/g, '$1').replace(/\(\s+/g, '(')
+         .replace(/^[ \t]*[,;:\-â€”â€“]+[ \t]*/, '').replace(/[,;:\-â€”â€“]+[ \t]*$/, '').trim();
+    if (!l) { if (outLines.length && outLines[outLines.length - 1]) outLines.push(''); return; }
+    outLines.push(l);
+  });
+  t = outLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return t.replace(/((?:^|[.!?â€¦]\s+))(?<![^\p{L}\p{N}][Ð°-ÑÑ‘a-z]\.\s)([Ð°-ÑÑ‘a-z][Ð°-ÑÑ‘a-z]+)/gm, (m, b, w) => b + w[0].toUpperCase() + w.slice(1))
+          .replace(/((?:^|[.!?â€¦]\s+))(?<![^\p{L}\p{N}][Ð°-ÑÑ‘a-z]\.\s)([Ð°-ÑÑ‘a-z])(?![Ð°-ÑÑ‘a-z.])/gm, (m, b, w) => b + w.toUpperCase());
+}
+function copyPayload() {
+  return [document.getElementById('edTitle').value, document.getElementById('edLead').value,
+          document.getElementById('edBody').value].map(stripAttribution).filter(Boolean).join('\n\n');
+}
+// [Use Original] picks the stored original news image again - nothing is generated.
+document.getElementById('btnUseOrig').onclick = async () => {
+  const m = document.getElementById('imgMsg'); m.textContent = '\u2026';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/images/use-original', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    m.textContent = (r.ok && j.ok) ? ('original: ' + (j.path || ''))
+      : ('no original image: ' + (j.error || r.status));
+  } catch { m.textContent = 'error'; }
+  load();
+};
+document.getElementById('btnTranslate').onclick = async (e) => {
+  const b = e.target; b.disabled = true; const t = b.textContent; b.textContent = 'â³ ÐŸÐµÑ€ÐµÐ²Ð¾Ð´â€¦';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/translate', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) { msg('ÐŸÐµÑ€ÐµÐ²ÐµÐ´ÐµÐ½Ð¾ (' + (j.backend || '?') + ')'); }
+    else msg('ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ð°: ' + (j.error || r.status), false);
+  } catch { msg('ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ð°', false); }
+  b.disabled = false; b.textContent = t; load();
+};
+
+// ---------- T6: AI content editor (Generate -> Preview -> Accept/Reject) ----------
+let aiOpsLoaded = false, aiPreviewOp = null, candidates = [], refChosen = null;
+async function loadOps() {
+  if (aiOpsLoaded) return;
+  try {
+    const r = await fetch('/api/admin/ai/operations'); const j = await r.json();
+    const sel = document.getElementById('aiOp');
+    if (j.deterministicOnly || j.enabled === false) {
+      document.getElementById('aiMsg').textContent = j.reason || 'AI operations are disabled in DeterministicOnly mode.';
+      ['btnAiPreview', 'btnFactCheck', 'btnAiAccept', 'btnTranslate'].forEach(key => {
+        const control = document.getElementById(key);
+        if (control) control.disabled = true;
+      });
+      aiOpsLoaded = true;
+      return;
+    }
+    (j.operations || []).forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.label + ' (' + o.id + ')'; sel.appendChild(e); });
+    aiOpsLoaded = true;
+  } catch { document.getElementById('aiMsg').textContent = 'ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð·Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ ÑÐ¿Ð¸ÑÐ¾Ðº Ð¾Ð¿ÐµÑ€Ð°Ñ†Ð¸Ð¹ AI'; }
+}
+loadOps();
+document.getElementById('btnAiPreview').onclick = async (e) => {
+  const b = e.target; const t = b.textContent; b.disabled = true; b.textContent = 'â³ Ð“ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ñâ€¦';
+  const m = document.getElementById('aiMsg'); m.textContent = 'Ð—Ð°Ð¿Ñ€Ð¾Ñ Ðº LLMâ€¦';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/ai/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation: document.getElementById('aiOp').value, instruction: document.getElementById('aiInstruction').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { m.textContent = 'ÐÐµÐ´Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¾: ' + (j.error || r.status); document.getElementById('aiPreviewBox').style.display = 'none'; }
+    else {
+      aiPreviewOp = j.operation;
+      document.getElementById('aiPTitle').value = j.title || '';
+      document.getElementById('aiPLead').value = j.lead || '';
+      document.getElementById('aiPBody').value = j.body || '';
+      document.getElementById('aiPTags').value = j.tags || '';
+      document.getElementById('aiPMeta').textContent = (j.label || j.operation) + ' â€¢ ' + (j.model || '?') + (j.note ? ' â€¢ ' + j.note : '');
+      document.getElementById('aiPreviewBox').style.display = 'block';
+      m.textContent = 'Preview Ð³Ð¾Ñ‚Ð¾Ð² â€” Ð¸ÑÑ…Ð¾Ð´Ð½Ñ‹Ð¹ Ñ‚ÐµÐºÑÑ‚ Ð½Ðµ Ð¸Ð·Ð¼ÐµÐ½Ñ‘Ð½ Ð´Ð¾ Â«ÐŸÑ€Ð¸Ð½ÑÑ‚ÑŒÂ».'; msg('Preview Ð³Ð¾Ñ‚Ð¾Ð² â€” Ð¿Ñ€Ð¸Ð½ÑÑ‚ÑŒ Ð¸Ð»Ð¸ Ð¾Ñ‚ÐºÐ»Ð¾Ð½Ð¸Ñ‚ÑŒ');
+    }
+  } catch { m.textContent = 'ÐžÑˆÐ¸Ð±ÐºÐ° Ð·Ð°Ð¿Ñ€Ð¾ÑÐ°'; }
+  b.disabled = false; b.textContent = t;
+};
+document.getElementById('btnAiReject').onclick = () => {
+  aiPreviewOp = null; document.getElementById('aiPreviewBox').style.display = 'none';
+  document.getElementById('aiMsg').textContent = 'Preview Ð¾Ñ‚ÐºÐ»Ð¾Ð½Ñ‘Ð½, Ñ‚ÐµÐºÑÑ‚ Ð¼Ð°Ñ‚ÐµÑ€Ð¸Ð°Ð»Ð° Ð½Ðµ Ð¸Ð·Ð¼ÐµÐ½Ñ‘Ð½.';
+};
+document.getElementById('btnAiAccept').onclick = async (e) => {
+  const b = e.target; b.disabled = true;
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/ai/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation: aiPreviewOp, title: document.getElementById('aiPTitle').value, lead: document.getElementById('aiPLead').value,
+        body: document.getElementById('aiPBody').value, tags: document.getElementById('aiPTags').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) { msg('ÐŸÑ€Ð¸Ð½ÑÑ‚Ð¾ ÐºÐ°Ðº Ð½Ð¾Ð²Ð°Ñ Ð²ÐµÑ€ÑÐ¸Ñ #' + j.versionId); document.getElementById('aiPreviewBox').style.display = 'none'; document.getElementById('aiMsg').textContent = ''; }
+    else msg('ÐÐµ Ð¿Ñ€Ð¸Ð½ÑÑ‚Ð¾: ' + (j.error || r.status), false);
+  } catch { msg('ÐžÑˆÐ¸Ð±ÐºÐ°', false); }
+  b.disabled = false; load(); loadVersions();
+};
+
+// ---------- T6: AI fact check ----------
+document.getElementById('btnFactCheck').onclick = async (e) => {
+  const b = e.target; b.disabled = true; b.textContent = 'ðŸ§ª ÐŸÑ€Ð¾Ð²ÐµÑ€ÐºÐ°â€¦';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/ai/fact-check', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { document.getElementById('fcBox').innerHTML = '<div class="alert alert-warning p-2">' + esc(j.error || r.status) + '</div>'; }
+    else renderFactCheck(j);
+  } catch { document.getElementById('fcBox').innerHTML = '<div class="alert alert-danger p-2">ÐžÑˆÐ¸Ð±ÐºÐ° fact check</div>'; }
+  b.disabled = false; b.textContent = 'ðŸ§ª Fact Check';
+};
+// ---------- T7: translation quality gate ----------
+// Title, lead and body are validated SEPARATELY (TASK.md Â§6): a Russian title with an English
+// body must fail, so the three verdicts are shown one by one and never merged.
+document.getElementById('btnTransCheck').onclick = async () => {
+  const b = document.getElementById('btnTransCheck');
+  const m = document.getElementById('transMsg');
+  b.disabled = true; m.textContent = 'Ð¿Ñ€Ð¾Ð²ÐµÑ€ÑÑŽâ€¦';
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/translation-recheck', { method: 'POST' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { m.innerHTML = '<span class="text-danger">' + esc(j.error || r.status) + '</span>'; }
+    else { renderTranslation(j.gate); m.textContent = 'ÑÑ‚Ð°Ñ‚ÑƒÑ: ' + (j.status || 'â€”'); }
+  } catch { m.innerHTML = '<span class="text-danger">Ð¾ÑˆÐ¸Ð±ÐºÐ° Ð¿Ñ€Ð¾Ð²ÐµÑ€ÐºÐ¸ Ð¿ÐµÑ€ÐµÐ²Ð¾Ð´Ð°</span>'; }
+  b.disabled = false;
+};
+function renderTranslation(t) {
+  const box = document.getElementById('transBox');
+  if (!t) { box.textContent = 'â€”'; return; }
+  const b = (ok) => ok ? '<span class="badge bg-success">PASS</span>' : '<span class="badge bg-danger">FAIL</span>';
+  const row = (name, v) => '<tr><td style="width:80px">' + name + '</td><td>' + b(v && v.ok) + '</td><td>' + (v && v.score !== undefined ? (Math.round((v.score || 0) * 100) + '% ÐºÐ¸Ñ€Ð¸Ð»Ð»Ð¸Ñ†Ñ‹') : 'â€”')
+    + '</td><td style="font-size:12px">' + esc((v && v.reason) || 'ok') + '</td></tr>';
+  box.innerHTML = '<div class="alert ' + (t.ok ? 'alert-success' : 'alert-danger') + ' p-2" style="font-size:12px">'
+    + 'Ð˜Ñ‚Ð¾Ð³: ' + b(t.ok) + ' â€¢ ÑÐ·Ñ‹Ðº: ' + esc(t.language || 'unknown') + (t.mixed ? ' (ÑÐ¼ÐµÑˆÐ°Ð½Ð½Ñ‹Ð¹)' : '') + '</div>'
+    + '<table class="table table-sm mb-1" style="font-size:12px"><tbody>'
+    + row('Title', t.title) + row('Lead', t.lead) + row('Body', t.body)
+    + '</tbody></table>'
+    + (t.ok ? '' : '<div class="text-danger" style="font-size:12px">ÐŸÑ€Ð¸Ñ‡Ð¸Ð½Ð°: ' + esc(t.reason || '') + '</div>');
+}
+function renderFactCheck(rep) {
+  const box = document.getElementById('fcBox');
+  const ws = (rep.warnings || []).map(w => '<tr><td>' + esc(w.kind) + '</td><td>' + esc(w.severity) + '</td><td>' + esc(w.claim) + '</td><td>' + esc(w.note) + '</td><td>' + esc(w.source) + '</td></tr>').join('');
+  box.innerHTML = '<div class="alert alert-info p-2" style="font-size:12px">ÐŸÑ€Ð¾Ð²ÐµÑ€ÐµÐ½Ð¾: ' + esc(rep.at || '') + ' â€¢ Ð¼Ð¾Ð´ÐµÐ»ÑŒ: ' + esc(rep.model || 'â€”')
+    + ' â€¢ LLM: ' + (rep.llmUsed ? 'Ð´Ð°' : 'Ð½ÐµÑ‚ (Ñ‚Ð¾Ð»ÑŒÐºÐ¾ ÑÐ²Ñ€Ð¸ÑÑ‚Ð¸ÐºÐ°)') + ' â€¢ Ð¿Ñ€ÐµÐ´ÑƒÐ¿Ñ€ÐµÐ¶Ð´ÐµÐ½Ð¸Ð¹: ' + (rep.warningCount ?? ws.length) + '</div>'
+    + (ws ? '<div class="table-responsive"><table class="table table-sm" style="font-size:12px"><thead><tr><th>Ð¢Ð¸Ð¿</th><th>Ð’Ð°Ð¶Ð½Ð¾ÑÑ‚ÑŒ</th><th>Ð£Ñ‚Ð²ÐµÑ€Ð¶Ð´ÐµÐ½Ð¸Ðµ</th><th>ÐšÐ¾Ð¼Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ð¸Ð¹</th><th>Ð˜ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº</th></tr></thead><tbody>' + ws + '</tbody></table></div>'
+          : '<div class="text-muted" style="font-size:12px">Ð¯Ð²Ð½Ñ‹Ñ… Ñ€Ð°ÑÑ…Ð¾Ð¶Ð´ÐµÐ½Ð¸Ð¹ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾.</div>')
+    + '<div class="text-muted" style="font-size:11px">' + esc(rep.disclaimer || '') + '</div>';
+}
+
+// ---------- T6: version history ----------
+async function loadVersions() {
+  try {
+    const r = await fetch('/api/admin/news/' + id + '/versions'); const j = await r.json();
+    const vs = j.versions || [];
+    document.getElementById('verBox').innerHTML = vs.length === 0 ? 'â€”'
+      : vs.map(v => '<div class="d-flex gap-2 align-items-center mb-1">'
+        + (v.isActive ? '<span class="badge bg-success">Ð°ÐºÑ‚Ð¸Ð²Ð½Ð°Ñ</span>' : '<button class="btn btn-sm btn-outline-secondary" data-restore="' + v.id + '">â†© Ð’Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ</button>')
+        + '<span class="text-muted">#' + v.id + '</span><b>' + esc((v.promptVersion || '') + ' ' + (v.model || '')) + '</b>'
+        + '<span class="text-muted" style="font-size:12px">' + esc((v.createdAt || '').substring(0, 16).replace('T', ' ')) + '</span>'
+        + '<span class="text-muted" style="font-size:12px">' + esc((v.preview || '').substring(0, 60)) + '</span></div>').join('');
+    document.getElementById('verBox').querySelectorAll('button[data-restore]').forEach(b => b.onclick = async () => {
+      if (!confirm('Ð’Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ ÑÑ‚Ñƒ Ð²ÐµÑ€ÑÐ¸ÑŽ ÐºÐ°Ðº Ð°ÐºÑ‚Ð¸Ð²Ð½ÑƒÑŽ?')) return;
+      const rr = await fetch('/api/admin/news/' + id + '/versions/' + b.dataset.restore + '/restore', { method: 'POST' });
+      const jj = await rr.json().catch(() => ({}));
+      msg(rr.ok ? 'Ð’Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð»ÐµÐ½Ð¾' : ('ÐžÑˆÐ¸Ð±ÐºÐ°: ' + (jj.error || rr.status)), rr.ok);
+      load(); loadVersions();
+    });
+  } catch { document.getElementById('verBox').textContent = 'â€”'; }
+}
+
+// ---------- original news image only (TASK.md sections 11-14) ----------
+// Meme search and meme generation were removed: no AI brief, no reference search, no candidates.
+// The operator downloads the original news image and picks which stored row is used for the post.
+function setImg(el, src) {
+  if (!src) { el.removeAttribute('src'); el.style.display = 'none'; return; }
+  el.onerror = () => { el.style.display = 'none'; };
+  el.src = src; el.style.display = 'block';
+}
+async function useImage(imageId) {
+  const r = await fetch('/api/admin/news/' + id + '/images/' + imageId + '/select', { method: 'POST' });
+  const j = await r.json().catch(() => ({}));
+  document.getElementById('imgMsg').textContent = (r.ok && j.ok) ? (j.note || 'Ready') : ('ÐžÑˆÐ¸Ð±ÐºÐ°: ' + (j.error || r.status));
+  load();
+}
+function renderProvenance(imgs) {
+  const box = document.getElementById('provBox');
+  const orig = imgs.filter(x => x.kind === 'original')[0] || imgs[0];
+  if (!orig) { box.innerHTML = '<span class="text-muted">Ð˜Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ðµ ÐµÑ‰Ñ‘ Ð½Ðµ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ð¾</span>'; return; }
+  const copy = (t, v) => `<div>${t}: <a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a> <button class="btn btn-sm btn-link p-0" data-copy="${esc(v)}">copy</button></div>`;
+  box.innerHTML = '<div>Source: ' + esc(orig.sourceUrl || 'â€”') + '</div>'
+    + (orig.sourcePageUrl ? copy('Source page', orig.sourcePageUrl) : '')
+    + '<div>Author: ' + esc(orig.author || 'â€”') + '</div>'
+    + '<div>License: ' + esc(orig.license || 'â€”') + '</div>'
+    + '<div class="text-muted">' + esc((orig.createdAt || '').slice(0, 19)) + '</div>';
+  box.querySelectorAll('[data-copy]').forEach(btn => btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'copied'; }
+    catch { btn.textContent = 'copy failed'; }
+  });
+}
+function renderHistory(imgs) {
+  const box = document.getElementById('histBox');
+  if (!imgs.length) { box.textContent = 'Ð˜ÑÑ‚Ð¾Ñ€Ð¸Ñ Ð¿ÑƒÑÑ‚Ð°'; return; }
+  box.innerHTML = 'Ð˜Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ñ Ð½Ð¾Ð²Ð¾ÑÑ‚Ð¸:<br/>' + imgs.map(x => `<div class="mb-1">
+    <a href="${esc(x.localPath || x.sourceUrl)}" target="_blank" rel="noopener"><img src="${esc(x.localPath || x.sourceUrl)}" style="max-height:44px;border-radius:5px" /></a>
+    <b>${esc(x.kind)}</b> Â· ${esc(x.author || '-')} Â· ${esc(x.license || '-')}<br/>
+    <span class="text-muted">${esc((x.createdAt || '').slice(0, 19))}</span>
+    <button class="btn btn-sm btn-outline-success" data-sel="${x.id}">Use This</button>
+    ${x.sourcePageUrl ? '<a class="btn btn-sm btn-link" href="' + esc(x.sourcePageUrl) + '" target="_blank" rel="noopener">source</a>' : ''}
+  </div>`).join('');
+  box.querySelectorAll('[data-sel]').forEach(btn => btn.onclick = () => useImage(btn.dataset.sel));
+}
+loadVersions();
+load();
+// ---------- T4: per-item light polling; updates only volatile blocks, never the edited text ----------
+let lastSeenItem = new Date().toISOString();
+async function itemTick() {
+  try {
+    const r = await fetch('/api/admin/updates?since=' + encodeURIComponent(lastSeenItem));
+    if (!r.ok) return;
+    const j = await r.json(); lastSeenItem = new Date().toISOString();
+    if ((j.changed || []).some(x => x.id === id)) await load();
+  } catch (e) {}
+}
+setInterval(itemTick, 8000);
+</script>
+}
