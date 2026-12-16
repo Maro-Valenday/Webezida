@@ -85,7 +85,7 @@ Open `http://127.0.0.1:5123/` for the public site or `/Admin` for the authentica
 
 `Services/DbInitializer.cs` runs before the web pipeline and creates or upgrades the SQLite schema. `Services/SourceSeeder.cs` then synchronizes configured source definitions. The default local data directory is `data-dir`; set `Storage__DataDirectory` to move it. Docker maps the same role to `/var/lib/webezida` in the `webezida-data` volume.
 
-The data directory contains the database, SQLite WAL/SHM files, downloaded images, backups and Data Protection keys. These files can contain user or collected content and are ignored by Git. Back up the data volume using your normal SQLite safe backup procedure before upgrades; do not copy it into the repository.
+The data directory contains the database, SQLite WAL/SHM files, backups and Data Protection keys. Downloaded news images are written separately to `wwwroot/images`; that directory is runtime content and is ignored by Git. The default Docker Compose volume does not persist those images across image replacement. Uncomment the optional `webezida-images` volume in `docker-compose.yml` when image persistence is required. Back up the data volume using your normal SQLite safe backup procedure before upgrades; do not copy it into the repository.
 
 The collector lease is designed for one writer against one file backed SQLite database. Delivery is at least once. Do not scale replicas or place the SQLite file on a network filesystem without a separate deployment review.
 
@@ -105,11 +105,11 @@ The deterministic pipeline is controlled by `DETERMINISTIC_ONLY`, `COLLECTOR_*` 
 Webezida is a client. It does not download or start a model and no GPU or model weights are required by the application. To use the newsroom AI path:
 
 1. Start an OpenAI compatible gateway separately and choose its `/v1` base URL.
-2. Set `NEWSROOM__LOCAL_AGENT_ENABLED=true` and configure `NEWSROOM__AGENT_BASE_URL` or `LLM_GATEWAY_BASE_URL`.
+2. For a direct process run, set `NEWSROOM__LOCAL_AGENT_ENABLED=true` and configure `NEWSROOM__AGENT_BASE_URL` or `LlmGateway__BaseUrl`. In Docker Compose, set the corresponding flat interpolation variable `LLM_GATEWAY_BASE_URL` in `.env`.
 3. Set the gateway credential only through the environment or secret manager.
 4. Probe `/api/admin/agent/status` and `/api/admin/agent/test` from an authenticated admin session.
 
-The default is disabled and deterministic. If the local agent is unavailable, cloud fallback is allowed only when `NEWSROOM__LOCAL_AGENT_FALLBACK=true`. A failed or unauthenticated provider leaves the item ungenerated; it is not silently published as a machine translation. Live provider, quota and model behavior is not measured by the source only regression checks.
+The default is disabled and deterministic. If the local agent is unavailable, cloud fallback is allowed only when `NEWSROOM__LOCAL_AGENT_FALLBACK=true`. A failed or unauthenticated provider leaves the item ungenerated; it is not silently published as a machine translation. Live provider, quota and model behavior is not measured by the source-only regression checks.
 
 ## Optional Telegram delivery
 
