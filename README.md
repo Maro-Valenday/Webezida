@@ -158,4 +158,11 @@ Commit source, configuration templates, documentation, Razor views, static CSS/J
 
 ## License
 
-No license file is currently included. Add a license before redistributing the project under terms other than the repository owner's default rights.
+SPDX-License-Identifier: MIT
+
+Webezida is released under the MIT License. The MIT grant applies to the
+Webezida project copyright held by Maro-Valenday. It does not automatically
+cover third-party components, vendored libraries, logos, images, fonts or
+other materials whose rights belong to others; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the third-party materials
+identified in this checkout.
