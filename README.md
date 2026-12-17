@@ -1,4 +1,11 @@
-﻿# Webezida
+## ❤️ Support Webezida
+
+Enjoying Webezida? Support its development!
+
+- 💜 [Support on Boosty](https://boosty.to/n1cklann_st)
+- 💛 [Donate via DonationAlerts](https://www.donationalerts.com/r/n1cklann)
+ 
+ # Webezida
 
 Webezida is a self hosted news collection and editorial application for games, hardware and technology. It collects RSS, Atom and selected HTML sources, extracts source backed facts, deduplicates items, applies deterministic quality checks and exposes approved material through a public news site and JSON endpoints.
 
